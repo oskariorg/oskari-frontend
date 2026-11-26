@@ -1,6 +1,7 @@
 import { MenuItemActivationResult } from '../component/MenuItemActivationResult';
 
 const MENU_ITEM_METHODS = ['connect', 'render', 'setActive', 'setBadge', 'dispose'];
+const EXTENSION_UPDATED_EVENT = 'userinterface.ExtensionUpdatedEvent';
 
 export class MainNavigationService {
     constructor () {
@@ -189,5 +190,19 @@ export class MainNavigationService {
     notifyListeners () {
         const menuItems = this.getMenuItems();
         this.listeners.forEach((listener) => listener.handleMenuItemsChanged(menuItems));
+    }
+
+    /**
+     * Legacy compatibility: sends userinterface.ExtensionUpdatedEvent ('attach'/'close') like divmanazer did
+     * when the tile opened or closed the flyout, so existing listeners (e.g. telemetry) keep working.
+     * The event is only sent when divmanazer has registered it.
+     * @param {Object} extension bundle instance that divmanazer used as the extension (its getName() identifies the event)
+     * @param {String} state 'attach' or 'close'
+     */
+    notifyLegacyFlyoutState (extension, state) {
+        const eventBuilder = Oskari.eventBuilder(EXTENSION_UPDATED_EVENT);
+        if (eventBuilder) {
+            Oskari.getSandbox().notifyAll(eventBuilder(extension, state));
+        }
     }
 }

@@ -15,7 +15,6 @@ import { LayerListView } from './view/LayerListView';
 
 const FILTER_NEWEST_COUNT = 20;
 const FLYOUT_ID = 'LayerList';
-const EXTENSION_UPDATED_EVENT = 'userinterface.ExtensionUpdatedEvent';
 const FlyoutPadding = styled('div')`
     margin: 0;
     padding: 0em 1.5em 1.5em 1.75em;
@@ -260,13 +259,13 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
                 }
                 this.mainNavigationControls = null;
                 onClose();
-                this.notifyFlyoutState('close');
+                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
-            this.notifyFlyoutState('attach');
+            this.navigation.service.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
         closeMainNavigationFlyout: function () {
@@ -279,13 +278,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
                 throw error;
             }
             if (controls) {
-                this.notifyFlyoutState('close');
-            }
-        },
-        notifyFlyoutState: function (state) {
-            const eventBuilder = Oskari.eventBuilder(EXTENSION_UPDATED_EVENT);
-            if (eventBuilder) {
-                this.sandbox.notifyAll(eventBuilder(this, state));
+                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
             }
         },
         getPaddedFlyoutContent: function () {

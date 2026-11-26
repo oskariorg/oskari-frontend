@@ -6,7 +6,6 @@ import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const EXTENSION_UPDATED_EVENT = 'userinterface.ExtensionUpdatedEvent';
 const FLYOUT_ID = 'AdminPermissions';
 const FLYOUT_TITLE_KEY = 'flyout.title';
 const FlyoutPadding = styled('div')`
@@ -169,7 +168,7 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
                 this.mainNavigationControls = null;
                 this.adminPermissionsView.reset();
                 onClose();
-                this.notifyFlyoutState('close');
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, {
                 id: FLYOUT_ID
             });
@@ -177,7 +176,7 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
                 return false;
             }
             this.mainNavigationControls = controls;
-            this.notifyFlyoutState('attach');
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
         closeMainNavigationFlyout: function () {
@@ -186,13 +185,7 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
             controls?.close();
             if (controls) {
                 this.adminPermissionsView.reset();
-                this.notifyFlyoutState('close');
-            }
-        },
-        notifyFlyoutState: function (state) {
-            const eventBuilder = Oskari.eventBuilder(EXTENSION_UPDATED_EVENT);
-            if (eventBuilder) {
-                this.sandbox.notifyAll(eventBuilder(this, state));
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }
         },
         getPaddedFlyoutContent: function () {

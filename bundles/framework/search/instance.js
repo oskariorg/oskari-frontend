@@ -303,13 +303,13 @@ Oskari.clazz.define(
                 }
                 this.mainNavigationControls = null;
                 onClose();
-                this.notifyFlyoutState('close');
+                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
-            this.notifyFlyoutState('attach');
+            this.navigation.service.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
         closeMainNavigationFlyout: function () {
@@ -322,13 +322,7 @@ Oskari.clazz.define(
                 throw error;
             }
             if (controls) {
-                this.notifyFlyoutState('close');
-            }
-        },
-        notifyFlyoutState: function (state) {
-            const eventBuilder = Oskari.eventBuilder('userinterface.ExtensionUpdatedEvent');
-            if (eventBuilder) {
-                this.sandbox.notifyAll(eventBuilder(this, state));
+                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
             }
         },
         getPaddedFlyoutContent: function () {
