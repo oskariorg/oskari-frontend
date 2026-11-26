@@ -1,11 +1,13 @@
 import { Messaging } from 'oskari-ui/util';
 import { Message } from 'oskari-ui';
 import React from 'react';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
 import { styled } from 'styled-components';
 import { LayerAnalyticsView } from './view/LayerAnalyticsView';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FLYOUT_ID = 'AdminLayerAnalytics';
 const FlyoutPadding = styled('div')`
     margin: 0;
@@ -27,7 +29,6 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
     */
     function () {
         this.localization = null;
-        this.plugins = {};
         this.sandbox = null;
         this.isLoading = true;
         this.analyticsListData = [];
@@ -35,10 +36,8 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
         this.view = new LayerAnalyticsView(this, () => this.updateUI());
         this.mapLayerService = Oskari.getSandbox().getService('Oskari.mapframework.service.MapLayerService');
         this.mainNavigationControls = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStop: () => this.closeMainNavigationFlyout()
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         __name: 'admin-layeranalytics',
         /**
@@ -56,18 +55,6 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
          */
         getSandbox () {
             return this.sandbox;
-        },
-        eventHandlers: {
-            'userinterface.ExtensionUpdatedEvent': function (event) {
-                // Not handle other extension update events
-                if (this.navigation.service || event.getExtension().getName() !== this.getName()) {
-                    return;
-                }
-
-                if (event.getViewState() !== 'close') {
-                    this.produceAnalyticsListData();
-                }
-            }
         },
         /**
          * @method getLocalization
@@ -105,24 +92,41 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             this.sandbox.register(me);
 
             // Let's extend UI
-            this.navigation.start();
-
-            Object.keys(this.eventHandlers).forEach(eventName => sandbox.registerForEventByName(this, eventName));
-
-            if (!this.navigation.service) {
-                me.createUi();
-            }
+            this.startMainNavigation();
         },
         /**
          * @method stop
-         * Mainnavigation: removes the menu item. Divmanazer branch is unchanged (no cleanup).
+         * Removes the menu item.
          */
         stop () {
-            if (this.navigation.service) {
-                return this.navigation.stop();
+            const result = this.stopMainNavigation();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
             }
         },
-        createMenuItem ({ MenuItem, MenuItemActivationResult }) {
+        startMainNavigation () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        stopMainNavigation () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 80,
@@ -153,17 +157,22 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
                 }
                 this.mainNavigationControls = null;
                 onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
         closeMainNavigationFlyout () {
             const controls = this.mainNavigationControls;
             this.mainNavigationControls = null;
             controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
+            }
         },
         getPaddedFlyoutContent () {
             return (
@@ -176,28 +185,13 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             this.mainNavigationControls?.update(this.getLocalization('flyout').title, this.getPaddedFlyoutContent());
         },
         /**
-         * Updates the UI in both divmanazer flyout and mainnavigation flyout
+         * Updates the UI in the mainnavigation flyout
          */
         updateUI () {
-            if (this.navigation.service) {
-                this.updateMainNavigationFlyout();
-                return;
-            }
-            this.plugins['Oskari.userinterface.Flyout'].updateUI();
+            this.updateMainNavigationFlyout();
         },
         getSelectedLayerId () {
             return this.view.getSelectedLayerId();
-        },
-        /**
-         * @memberof BasicBundle
-         * @param {Oskari.mapframework.event.Event} event A Oskari event object.
-         */
-        onEvent (event) {
-            const handler = this.eventHandlers[event.getName()];
-            if (!handler) {
-                return;
-            }
-            return handler.call(this, event);
         },
         /**
          * @method init
@@ -216,44 +210,6 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
         getName () {
             return this.__name;
         },
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol
-         * startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.publisher.Flyout
-         * Oskari.mapframework.bundle.publisher.Tile
-         */
-        startExtension () {
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create('Oskari.framework.bundle.admin-layeranalytics.Flyout', this);
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create('Oskari.framework.bundle.admin-layeranalytics.Tile', this);
-        },
-
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol
-         * stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension () {
-            this.plugins['Oskari.userinterface.Tile'] = null;
-        },
-
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins
-         * method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins () {
-            return this.plugins;
-        },
-
-        createUi () {
-            this.plugins['Oskari.userinterface.Tile'].refresh();
-            this.plugins['Oskari.userinterface.Flyout'].createContent();
-        },
-
         /**
          * @method fetchLayerAnalytics
          * Fetches data for layer analytics
@@ -390,8 +346,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
     }, {
         protocol: [
             'Oskari.bundle.BundleInstance',
-            'Oskari.mapframework.module.Module',
-            'Oskari.userinterface.Extension'
+            'Oskari.mapframework.module.Module'
         ]
     }
 );
