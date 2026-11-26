@@ -6,7 +6,6 @@ import { SearchResultTable } from './SearchResultTable';
 import { Message, Tabs } from 'oskari-ui';
 import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
 import styled from 'styled-components';
-import { getReactRoot } from 'oskari-ui/components/window';
 
 const BUNDLE_NAME = 'Search';
 const DEFAULT_TAB_ID = 'oskari_search_tabpanel_header';
@@ -46,18 +45,12 @@ Oskari.clazz.define(
         this.activeTab = null;
         // Actions that get added to the search result popup
         this.resultActions = {};
-        this._searchContainer = null;
         const instanceConf = instance.conf || {};
         this.handler = new SearchHandler(!!instanceConf.autocomplete, this.searchservice, this.sandbox, () => { this.__refresh(); });
         this.loc = Oskari.getMsg.bind(null, this.instance.getName());
     }, {
         __refresh: function () {
-            if (this.instance.navigation.service) {
-                this.instance.updateMainNavigationFlyout();
-                return;
-            }
-            const el = this.getContainer();
-            getReactRoot(el[0]).render(this.getContent());
+            this.instance.updateMainNavigationFlyout();
         },
         getContent: function () {
             if (!this.tabs.length) {
@@ -148,27 +141,6 @@ Oskari.clazz.define(
                     </ThemeProvider>
                 </LocaleProvider>);
         },
-        /**
-         * @method createUi
-         * Creates the UI for a fresh start
-         */
-        createUi: function (container) {
-            const ui = jQuery(container);
-            ui.empty();
-            // create ui
-            const searchContainer = this.getContainer();
-            // add it to container
-            ui.append(searchContainer);
-            this.__refresh();
-        },
-        getContainer: function () {
-            if (!this._searchContainer) {
-                const searchContainer = document.createElement('div');
-                this._searchContainer = jQuery(searchContainer);
-            }
-            return this._searchContainer;
-        },
-        focus: function () {},
         _resultClicked: function (result) {
             const me = this;
             const popupId = 'searchResultPopup';

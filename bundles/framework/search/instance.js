@@ -1,5 +1,3 @@
-import './Flyout';
-import './Tile';
 import './view/DefaultSearchView';
 import './event/TabChangedEvent';
 import './request/AddTabRequest';
@@ -10,10 +8,12 @@ import './request/SearchResultActionRequestHandler';
 import '../../service/search/searchservice';
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
 import { styled } from 'styled-components';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FLYOUT_ID = 'Search';
 const DEFAULT_VIEW_CLASS = 'Oskari.mapframework.bundle.search.DefaultView';
 const FlyoutPadding = styled('div')`
@@ -41,7 +41,6 @@ Oskari.clazz.define(
     function () {
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this._localization = null;
         this.service = null;
         this.tabPriority = 1.0;
@@ -49,18 +48,8 @@ Oskari.clazz.define(
         this.safeChars = false;
         this.searchView = null;
         this.mainNavigationControls = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStart: () => {
-                this.searchView = this.createSearchView();
-            },
-            onStop: () => {
-                this.closeMainNavigationFlyout();
-                const handler = this.searchView.handler;
-                Object.keys(handler.eventHandlers).forEach(name => this.sandbox.unregisterFromEventByName(handler, name));
-                this.searchView = null;
-            }
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -156,39 +145,32 @@ Oskari.clazz.define(
             this.service = Oskari.clazz.create(servName, sandbox, conf.url);
 
             sandbox.register(me);
-            var p;
-            for (p in me.eventHandlers) {
-                if (me.eventHandlers.hasOwnProperty(p)) {
-                    sandbox.registerForEventByName(me, p);
-                }
-            }
 
             // Let's extend UI
-            this.navigation.start();
+            this.startMainNavigation();
 
             sandbox.registerAsStateful(this.mediator.bundleId, this);
 
-            // draw ui
-            me.createUi();
-
             // UI exists and we can hook up the request handler
-            this.requestHandlers = {
-                addTabRequestHandler: Oskari.clazz.create(
-                    'Oskari.mapframework.bundle.search.request.AddTabRequestHandler',
-                    sandbox, this.searchView || this.plugins['Oskari.userinterface.Flyout']),
-                addSearchResultActionRequestHandler: Oskari.clazz.create(
-                    'Oskari.mapframework.bundle.search.request.SearchResultActionRequestHandler',
-                    sandbox, this.searchView || this.plugins['Oskari.userinterface.Flyout'])
-            };
-            sandbox.requestHandler(
-                'Search.AddTabRequest',
-                this.requestHandlers.addTabRequestHandler);
-            sandbox.requestHandler(
-                'Search.AddSearchResultActionRequest',
-                this.requestHandlers.addSearchResultActionRequestHandler);
-            sandbox.requestHandler(
-                'Search.RemoveSearchResultActionRequest',
-                this.requestHandlers.addSearchResultActionRequestHandler);
+            if (this.searchView) {
+                this.requestHandlers = {
+                    addTabRequestHandler: Oskari.clazz.create(
+                        'Oskari.mapframework.bundle.search.request.AddTabRequestHandler',
+                        sandbox, this.searchView),
+                    addSearchResultActionRequestHandler: Oskari.clazz.create(
+                        'Oskari.mapframework.bundle.search.request.SearchResultActionRequestHandler',
+                        sandbox, this.searchView)
+                };
+                sandbox.requestHandler(
+                    'Search.AddTabRequest',
+                    this.requestHandlers.addTabRequestHandler);
+                sandbox.requestHandler(
+                    'Search.AddSearchResultActionRequest',
+                    this.requestHandlers.addSearchResultActionRequestHandler);
+                sandbox.requestHandler(
+                    'Search.RemoveSearchResultActionRequest',
+                    this.requestHandlers.addSearchResultActionRequestHandler);
+            }
 
             this._registerForGuidedTour();
         },
@@ -211,61 +193,13 @@ Oskari.clazz.define(
         },
 
         /**
-         * @method onEvent
-         * @param {Oskari.mapframework.event.Event} event a Oskari event
-         * object
-         * Event is handled forwarded to correct #eventHandlers if found
-         * or discarded if not.
-         */
-        onEvent: function (event) {
-            var handler = this.eventHandlers[event.getName()];
-            if (!handler) {
-                return;
-            }
-
-            return handler.apply(this, [event]);
-        },
-
-        /**
-         * @property {Object} eventHandlers
-         * @static
-         */
-        eventHandlers: {
-            /**
-             * @method ExtensionUpdatedEvent
-             */
-            'userinterface.ExtensionUpdatedEvent': function (event) {
-                if (this.navigation.service) {
-                    return;
-                }
-                var plugin = this.plugins['Oskari.userinterface.Flyout'];
-
-                // ExtensionUpdateEvents are fired a lot, only let search extension event to be handled when enabled
-                if (event.getExtension().getName() !== this.getName()) {
-                    // wasn't me -> do nothing
-                    return;
-                }
-                if (event.getViewState() !== 'close') {
-                    plugin.focus();
-                }
-            }
-        },
-
-        /**
          * @method stop
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const result = this.navigation.stop();
-            if (this.navigation.service) {
+            const result = this.stopMainNavigation();
+            if (result !== MenuItemActivationResult.OK) {
                 return result;
-            }
-            var sandbox = this.sandbox,
-                p;
-            for (p in this.eventHandlers) {
-                if (this.eventHandlers.hasOwnProperty(p)) {
-                    sandbox.unregisterFromEventByName(this, p);
-                }
             }
 
             this.sandbox.unregisterStateful(this.mediator.bundleId);
@@ -273,10 +207,37 @@ Oskari.clazz.define(
             this.started = false;
         },
 
+        startMainNavigation: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.searchView = this.createSearchView();
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        stopMainNavigation: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            const handler = this.searchView.handler;
+            Object.keys(handler.eventHandlers)
+                .forEach((name) => this.sandbox.unregisterFromEventByName(handler, name));
+            this.searchView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
         createSearchView: function () {
             return Oskari.clazz.create(DEFAULT_VIEW_CLASS, this);
         },
-        createMenuItem: function ({ MenuItem, MenuItemActivationResult }) {
+        createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 0,
@@ -303,13 +264,13 @@ Oskari.clazz.define(
                 }
                 this.mainNavigationControls = null;
                 onClose();
-                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
-            this.navigation.service.notifyLegacyFlyoutState(this, 'attach');
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
         closeMainNavigationFlyout: function () {
@@ -322,7 +283,7 @@ Oskari.clazz.define(
                 throw error;
             }
             if (controls) {
-                this.navigation.service.notifyLegacyFlyoutState(this, 'close');
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }
         },
         getPaddedFlyoutContent: function () {
@@ -332,54 +293,16 @@ Oskari.clazz.define(
             this.mainNavigationControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
         },
         openFlyout: function () {
-            if (this.navigation.service) {
-                return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), true);
+            if (!this.mainNavigationService) {
+                return;
             }
-            this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [this, 'attach']);
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
         },
         closeFlyout: function () {
-            if (this.navigation.service) {
-                return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), false);
+            if (!this.mainNavigationService) {
+                return;
             }
-            this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [this, 'close']);
-        },
-
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol
-         * startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.publisher.Flyout
-         * Oskari.mapframework.bundle.publisher.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] =
-                Oskari.clazz.create('Oskari.mapframework.bundle.search.Flyout',
-                    this);
-            this.plugins['Oskari.userinterface.Tile'] =
-                Oskari.clazz.create('Oskari.mapframework.bundle.search.Tile',
-                    this);
-        },
-
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol
-         * stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
-        },
-
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins
-         * method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
         },
 
         /**
@@ -400,23 +323,14 @@ Oskari.clazz.define(
         },
 
         /**
-         * @method createUi
-         * (re)creates the UI for "selected layers" functionality
-         */
-        createUi: function () {
-            if (this.navigation.service) {
-                return;
-            }
-            this.plugins['Oskari.userinterface.Flyout'].createUi();
-            this.plugins['Oskari.userinterface.Tile'].refresh();
-        },
-
-        /**
          * @method setState
          * @param {Object} state bundle state as JSON
          */
         setState: function (state) {
-            (this.searchView || this.plugins['Oskari.userinterface.Flyout']).setState(state);
+            if (!this.searchView) {
+                return;
+            }
+            this.searchView.setState(state);
         },
 
         /**
@@ -424,7 +338,10 @@ Oskari.clazz.define(
          * @return {Object} bundle state as JSON
          */
         getState: function () {
-            return (this.searchView || this.plugins['Oskari.userinterface.Flyout']).getState();
+            if (!this.searchView) {
+                return {};
+            }
+            return this.searchView.getState();
         },
 
         /**
@@ -507,8 +424,7 @@ Oskari.clazz.define(
          */
         protocol: [
             'Oskari.bundle.BundleInstance',
-            'Oskari.mapframework.module.Module',
-            'Oskari.userinterface.Extension'
+            'Oskari.mapframework.module.Module'
         ]
     }
 );
