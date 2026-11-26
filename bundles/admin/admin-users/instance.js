@@ -1,5 +1,17 @@
-import './Flyout';
-import './Tile';
+import React from 'react';
+import { showFlyout } from 'oskari-ui/components/window';
+import { styled } from 'styled-components';
+import { AdminUsersView } from './view/AdminUsersView';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
+
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const FLYOUT_ID = 'AdminUsers';
+const FLYOUT_TITLE_KEY = 'flyout.title';
+const FlyoutPadding = styled('div')`
+    margin: 0;
+    padding: 1.5em 1.5em 1.5em 1.75em;
+`;
 
 /**
  * @class Oskari.mapframework.bundle.admin-users.AdminUsersBundleInstance
@@ -18,8 +30,11 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
     function () {
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this.loc = Oskari.getMsg.bind(null, this.getName());
+        this.adminUsersView = null;
+        this.mainNavigationControls = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -63,8 +78,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
             sandbox.register(this);
             this.sandbox = sandbox;
 
-            const request = Oskari.requestBuilder('userinterface.AddExtensionRequest')(this);
-            sandbox.request(this, request);
+            this.startMainNavigation();
         },
         /**
          * @method init
@@ -92,40 +106,95 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const request = Oskari.requestBuilder('userinterface.RemoveExtensionRequest')(this);
-            this.sandbox.request(this, request);
+            const result = this.stopMainNavigation();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
 
             this.sandbox.unregister(this);
             this.started = false;
         },
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.admin-users.Flyout
-         * Oskari.mapframework.bundle.admin-users.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create('Oskari.mapframework.bundle.admin-users.Flyout', this);
-
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create('Oskari.mapframework.bundle.admin-users.Tile', this);
+        startMainNavigation: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.adminUsersView = new AdminUsersView(this, () => this.updateMainNavigationFlyout());
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
+        stopMainNavigation: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            this.adminUsersView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
         },
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+        createMenuItem: function () {
+            const menuItem = new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 110,
+                name: this.getTitle(),
+                tooltip: this.getDescription(),
+                setActive: (isActive) => {
+                    if (isActive) {
+                        const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        if (!opened) {
+                            return MenuItemActivationResult.FAILED;
+                        }
+                        this.adminUsersView.fetchData();
+                        return MenuItemActivationResult.OK;
+                    }
+                    this.closeMainNavigationFlyout();
+                    return MenuItemActivationResult.OK;
+                }
+            });
+            return menuItem;
+        },
+        showMainNavigationFlyout: function (onClose) {
+            if (this.mainNavigationControls) {
+                return true;
+            }
+            const controls = showFlyout(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
+                if (this.mainNavigationControls !== controls) {
+                    return;
+                }
+                this.mainNavigationControls = null;
+                onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
+            }, { id: FLYOUT_ID });
+            if (!controls) {
+                return false;
+            }
+            this.mainNavigationControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
+            return true;
+        },
+        closeMainNavigationFlyout: function () {
+            const controls = this.mainNavigationControls;
+            this.mainNavigationControls = null;
+            controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
+            }
+        },
+        getPaddedFlyoutContent: function () {
+            return (
+                <FlyoutPadding>
+                    {this.adminUsersView.getContent()}
+                </FlyoutPadding>
+            );
+        },
+        updateMainNavigationFlyout: function () {
+            this.mainNavigationControls?.update(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
         },
         /**
          * @method getTitle
@@ -146,5 +215,5 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
          * @property {String[]} protocol
          * @static
          */
-        protocol: ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module', 'Oskari.userinterface.Extension']
+        protocol: ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module']
     });
