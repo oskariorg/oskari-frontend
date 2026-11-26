@@ -1,11 +1,12 @@
 import React from 'react';
 import { styled } from 'styled-components';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
-import { GenericAdminFlyout } from './Flyout.js';
 import { BasicBundleInstance } from 'oskari-ui/BasicBundleInstance';
 import { ADD_TAB_NAME } from './request/AddTabRequest.js';
 import { AdminView } from './view/AdminView.js';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const BUNDLE_NAME = 'GenericAdmin';
 const FLYOUT_ID = 'GenericAdmin';
 const FlyoutPadding = styled('div')`
@@ -16,35 +17,15 @@ const FlyoutPadding = styled('div')`
 export class GenericAdmin extends BasicBundleInstance {
     constructor () {
         super(BUNDLE_NAME);
-        this.plugins = {};
         this.mainNavigationControls = null;
         this.adminView = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStart: () => {
-                this.adminView = new AdminView();
-            },
-            onStop: () => {
-                this.closeMainNavigationFlyout();
-                this.adminView = null;
-            }
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }
 
     start (sandbox) {
         super.start(sandbox);
-        this.on('userinterface.ExtensionUpdatedEvent', (event) => {
-            if (this.navigation.service) {
-                return;
-            }
-            if (event.getExtension().getName() !== this.getName()) {
-                return;
-            }
-            if (event.getViewState() !== 'close') {
-                this.getFlyout().createUI();
-            }
-        });
-        this.navigation.start();
+        this.startMainNavigation();
         this.addRequestHandler(ADD_TAB_NAME, (req) => this.addTab({
             title: req.getTitle(),
             content: req.getContent(),
@@ -53,18 +34,33 @@ export class GenericAdmin extends BasicBundleInstance {
         }));
     }
 
-    // Called by divmanazer when AddExtensionRequest is processed
-    startExtension () {
-        const tileConfig = Oskari.getMsg(this.getName(), 'tile', null, {});
-        this.plugins['Oskari.userinterface.Flyout'] = new GenericAdminFlyout(this);
-        this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create(
-            'Oskari.userinterface.extension.DefaultTile',
-            this,
-            tileConfig
-        );
+    startMainNavigation () {
+        this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+        if (!this.mainNavigationService) {
+            Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+            return;
+        }
+        this.adminView = new AdminView();
+        this.menuItem = this.createMenuItem();
+        this.mainNavigationService.addMenuItem(this.menuItem);
     }
 
-    createMenuItem ({ MenuItem, MenuItemActivationResult }) {
+    stopMainNavigation () {
+        if (!this.mainNavigationService) {
+            return MenuItemActivationResult.OK;
+        }
+        const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+        if (result !== MenuItemActivationResult.OK) {
+            return result;
+        }
+        this.closeMainNavigationFlyout();
+        this.adminView = null;
+        this.menuItem = null;
+        this.mainNavigationService = null;
+        return result;
+    }
+
+    createMenuItem () {
         const menuItem = new MenuItem({
             bundleId: this.mediator.bundleId,
             sortOrder: 90,
@@ -92,11 +88,13 @@ export class GenericAdmin extends BasicBundleInstance {
             }
             this.mainNavigationControls = null;
             onClose();
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
         }, { id: FLYOUT_ID });
         if (!controls) {
             return false;
         }
         this.mainNavigationControls = controls;
+        this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
         return true;
     }
 
@@ -104,6 +102,9 @@ export class GenericAdmin extends BasicBundleInstance {
         const controls = this.mainNavigationControls;
         this.mainNavigationControls = null;
         controls?.close();
+        if (controls) {
+            this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
+        }
     }
 
     getPaddedFlyoutContent () {
@@ -119,20 +120,11 @@ export class GenericAdmin extends BasicBundleInstance {
     }
 
     addTab (item) {
-        if (this.navigation.service) {
-            this.adminView.addTab(item);
-            this.updateMainNavigationFlyout();
+        if (!this.mainNavigationService) {
             return;
         }
-        this.getFlyout().addTab(item);
-    }
-
-    getPlugins () {
-        return this.plugins;
-    }
-
-    getFlyout () {
-        return this.plugins['Oskari.userinterface.Flyout'];
+        this.adminView.addTab(item);
+        this.updateMainNavigationFlyout();
     }
 
     getTitle () {
@@ -144,8 +136,8 @@ export class GenericAdmin extends BasicBundleInstance {
     }
 
     stop () {
-        const result = this.navigation.stop();
-        if (this.navigation.service) {
+        const result = this.stopMainNavigation();
+        if (result !== MenuItemActivationResult.OK) {
             return result;
         }
         super.stop();
