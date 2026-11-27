@@ -1,11 +1,15 @@
 ﻿import React from 'react';
 import { Message } from 'oskari-ui';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { UserGuideHandler } from './handler/UserGuideHandler';
 import { showUserGuideFlyout } from './view/UserGuideFlyout';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 import './request/ShowUserGuideRequest';
 
 const EXTENSION_NAME = 'userinterface.UserGuide';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 const DefaultExtension = Oskari.clazz.get('Oskari.userinterface.extension.DefaultExtension');
 
 export class UserGuideBundleInstance extends DefaultExtension {
@@ -14,30 +18,12 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.flyoutControls = null;
         this.contentLoaded = false;
         this.handler = new UserGuideHandler();
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStop: () => this.closeMainNavigationFlyout()
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
 
         const conf = this.getConfiguration();
         conf.name = EXTENSION_NAME;
-        // prevent the default flyout from opening (use built-in react-flyout instead)
-        conf.flyoutClazz = null;
         this.defaultConf = conf;
-
-        this.eventHandlers = {
-            'userinterface.ExtensionUpdatedEvent': (event) => {
-                if (this.navigation.service || event.getExtension().getName() !== this.getName()) {
-                    return;
-                }
-                const isOpen = event.getViewState() !== 'close';
-                if (isOpen) {
-                    this.openFlyout();
-                } else {
-                    this.closeFlyout();
-                }
-            }
-        };
 
         this.guidedTourDelegateTemplate = {
             priority: 70,
@@ -80,8 +66,32 @@ export class UserGuideBundleInstance extends DefaultExtension {
         if (conf.stateful === true) {
             sandbox.registerAsStateful(this.mediator.bundleId, this);
         }
-        this.navigation.start();
+        this.startMainNavigation();
         this.afterStart(sandbox);
+    }
+
+    startMainNavigation () {
+        this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+        if (!this.mainNavigationService) {
+            Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+            return;
+        }
+        this.menuItem = this.createMenuItem();
+        this.mainNavigationService.addMenuItem(this.menuItem);
+    }
+
+    stopMainNavigation () {
+        if (!this.mainNavigationService) {
+            return MenuItemActivationResult.OK;
+        }
+        const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+        if (result !== MenuItemActivationResult.OK) {
+            return result;
+        }
+        this.closeMainNavigationFlyout();
+        this.menuItem = null;
+        this.mainNavigationService = null;
+        return result;
     }
 
     afterStart (sandbox) {
@@ -91,7 +101,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.registerForGuidedTour();
     }
 
-    createMenuItem ({ MenuItem, MenuItemActivationResult }) {
+    createMenuItem () {
         const menuItem = new MenuItem({
             bundleId: this.mediator.bundleId,
             sortOrder: 30,
@@ -135,39 +145,33 @@ export class UserGuideBundleInstance extends DefaultExtension {
             }
             this.flyoutControls = null;
             onClose();
+            this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
         });
         this.flyoutControls = controls;
+        this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
     }
 
     closeMainNavigationFlyout () {
         const controls = this.flyoutControls;
         this.flyoutControls = null;
         controls?.close();
+        if (controls) {
+            this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+        }
     }
 
     openFlyout () {
-        if (this.navigation.service) {
-            return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), true);
-        }
-        if (this.flyoutControls) {
+        if (!this.mainNavigationService) {
             return;
         }
-        this.loadContent();
-        this.flyoutControls = showUserGuideFlyout(
-            this.handler.getState(),
-            () => this.closeFlyout()
-        );
+        return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
     }
 
     closeFlyout () {
-        if (this.navigation.service) {
-            return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), false);
+        if (!this.mainNavigationService) {
+            return;
         }
-        if (this.flyoutControls) {
-            this.scheduleCloseUserGuide();
-            this.flyoutControls.close();
-            this.flyoutControls = null;
-        }
+        return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
     }
 
     onStateUpdate (state) {
@@ -175,28 +179,18 @@ export class UserGuideBundleInstance extends DefaultExtension {
     }
 
     scheduleCloseUserGuide () {
-        if (this.navigation.service) {
-            this.closeFlyout();
-            return;
-        }
-        // to sync tile state with div manazer
-        this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', EXTENSION_NAME]);
+        this.closeFlyout();
     }
 
     scheduleShowUserGuide () {
-        if (this.navigation.service) {
-            this.openFlyout();
-            return;
-        }
-        // to sync tile state with div manazer
-        this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', EXTENSION_NAME]);
+        this.openFlyout();
     }
 
     stop () {
         const sandbox = this.sandbox;
         this.closeFlyout();
-        const result = this.navigation.stop();
-        if (this.navigation.service) {
+        const result = this.stopMainNavigation();
+        if (result !== MenuItemActivationResult.OK) {
             return result;
         }
         sandbox.removeRequestHandler('userguide.ShowUserGuideRequest', null);
