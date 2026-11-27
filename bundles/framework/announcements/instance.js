@@ -1,15 +1,17 @@
 import './service/AnnouncementsService';
-import './Flyout';
 import './plugin//AnnouncementsPlugin';
 import React from 'react';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
 import { styled } from 'styled-components';
 import { AnnouncementsHandler, showAnnouncementsPopup, showAnnouncementsBanner, showBannerDescriptionPopup } from './view/';
 import { AnnouncementsView } from './view/AnnouncementsView';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
-const NOT_DISPLAYED = 'display-none';
 const FLYOUT_ID = 'Announcements';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 const HIDDEN_MENU_ITEM_STYLE = {
     display: 'none'
 };
@@ -33,7 +35,6 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
     function () {
         const conf = this.getConfiguration();
         conf.name = 'announcements';
-        conf.flyoutClazz = 'Oskari.framework.bundle.announcements.Flyout';
         this.service = null;
         this.handler = null;
         this.popupControls = null;
@@ -41,16 +42,8 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
         this.descriptionPopupControls = null;
         this.announcementsView = null;
         this.mainNavigationControls = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStart: () => {
-                this.announcementsView = new AnnouncementsView(this);
-            },
-            onStop: () => {
-                this.closeMainNavigationFlyout();
-                this.announcementsView = null;
-            }
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         __name: 'announcements',
         getName: function () {
@@ -64,7 +57,7 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
             if (conf.stateful === true) {
                 sandbox.registerAsStateful(this.mediator.bundleId, this);
             }
-            this.navigation.start();
+            this.startMainNavigation();
             this.afterStart(sandbox);
         },
         afterStart: function () {
@@ -79,18 +72,11 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 const plugin = Oskari.clazz.create('Oskari.framework.announcements.plugin.AnnouncementsPlugin', me.conf.plugin.config);
                 mapModule.registerPlugin(plugin);
                 mapModule.startPlugin(plugin);
-            } else {
-                const flyout = me.plugins['Oskari.userinterface.Flyout'];
+            } else if (this.mainNavigationService) {
                 // It looks like plugin (embedded map) handles announcements differently so render popups only if flyout is present
-                if (flyout || this.navigation.service) {
-                    this.handler = new AnnouncementsHandler(this.service);
-                    this.handler.addStateListener(state => this.stateChanged(state));
-                    if (this.navigation.service) {
-                        this.handler.addStateListener(() => this.updateMainNavigationFlyout());
-                    } else {
-                        flyout.initHandler(this.handler);
-                    }
-                }
+                this.handler = new AnnouncementsHandler(this.service);
+                this.handler.addStateListener(state => this.stateChanged(state));
+                this.handler.addStateListener(() => this.updateMainNavigationFlyout());
             }
 
             // RPC function to get announcements
@@ -115,14 +101,10 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
             const isMobile = Oskari.util.isMobile();
             // mobile mode and no active announcements
             const shouldHide = isMobile && !(state?.active?.length);
-            if (this.navigation.service) {
-                this.setMenuItemVisibility(shouldHide);
-                return;
-            }
-            this.getTile()?.container?.toggleClass(NOT_DISPLAYED, shouldHide);
+            this.setMenuItemVisibility(shouldHide);
         },
         setMenuItemVisibility: function (shouldHide) {
-            const menuItem = this.navigation.menuItem;
+            const menuItem = this.menuItem;
             const style = shouldHide ? HIDDEN_MENU_ITEM_STYLE : undefined;
             if (!menuItem || menuItem.options.style === style) {
                 return;
@@ -133,7 +115,31 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
             });
             menuItem.onChange?.();
         },
-        createMenuItem: function ({ MenuItem, MenuItemActivationResult }) {
+        startMainNavigation: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.announcementsView = new AnnouncementsView(this);
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        stopMainNavigation: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            this.announcementsView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 50,
@@ -160,17 +166,22 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 }
                 this.mainNavigationControls = null;
                 onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
             return true;
         },
         closeMainNavigationFlyout: function () {
             const controls = this.mainNavigationControls;
             this.mainNavigationControls = null;
             controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }
         },
         getPaddedFlyoutContent: function () {
             return (
@@ -247,7 +258,7 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
          * implements BundleInstance protocol update method - does nothing atm
          */
         stop: function () {
-            return this.navigation.stop();
+            return this.stopMainNavigation();
         },
         onEvent: function (event) {
             const handler = this.eventHandlers[event.getName()];
