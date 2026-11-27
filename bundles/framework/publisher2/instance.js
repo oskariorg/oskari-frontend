@@ -5,13 +5,13 @@ import { showSnippetPopup } from './view/dialog/SnippetPopup';
 import { PublisherService } from './service/PublisherService';
 import { PublisherSidebar } from './view/PublisherSidebar';
 import { hasPublishRight } from './util/util';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
 import { styled } from 'styled-components';
 import { PublisherView } from './view/PublisherView';
 import { BUNDLE_KEY } from './constants';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
-import './Flyout';
 import './event/MapPublishedEvent';
 import './event/ToolEnabledChangedEvent';
 import './event/LayerToolsEditModeEvent';
@@ -23,6 +23,9 @@ const MENU_ITEM_TITLE_KEY = 'tile.title';
 const FLYOUT_ID = BUNDLE_KEY;
 const FLYOUT_TITLE_KEY = 'flyout.title';
 const EVENT_NAMES = ['Publisher.MapPublishedEvent'];
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 const FlyoutPadding = styled('div')`
     margin: 0;
     padding: 1.5em 1.5em 1.5em 1.75em;
@@ -49,7 +52,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         // override defaults
         const conf = this.getConfiguration();
         conf.name = 'Publisher2';
-        conf.flyoutClazz = 'Oskari.mapframework.bundle.publisher2.Flyout';
         this.defaultConf = conf;
         this.publisher = null;
         this.service = null;
@@ -57,18 +59,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         this.loc = Oskari.getMsg.bind(null, 'Publisher2');
         this.publisherView = null;
         this.mainNavigationControls = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStart: () => {
-                this.publisherView = new PublisherView(this);
-                EVENT_NAMES.forEach((eventName) => this.sandbox.registerForEventByName(this, eventName));
-            },
-            onStop: () => {
-                this.closeMainNavigationFlyout();
-                this.publisherView = null;
-                EVENT_NAMES.forEach((eventName) => this.sandbox.unregisterFromEventByName(this, eventName));
-            }
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -104,8 +96,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 return;
             }
             tileRef.addEventListener('click', () => this.toggleFlyout());
-            // remove default tile
-            this.conf.tileClazz = null;
             this.customTileRef = tileRef;
         },
 
@@ -117,20 +107,46 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             if (conf.stateful === true) {
                 sandbox.registerAsStateful(this.mediator.bundleId, this);
             }
-            this.navigation.start();
+            EVENT_NAMES.forEach((eventName) => this.sandbox.registerForEventByName(this, eventName));
+            this.startMainNavigation();
             this.afterStart(sandbox);
         },
         stop: function () {
-            const result = this.navigation.stop();
-            if (this.navigation.service) {
+            const result = this.stopMainNavigation();
+            if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
+            EVENT_NAMES.forEach((eventName) => this.sandbox.unregisterFromEventByName(this, eventName));
             this.sandbox.unregisterStateful(this.mediator.bundleId);
             this.sandbox.unregister(this);
             this.sandbox = null;
             this.started = false;
         },
-        createMenuItem: function ({ MenuItem, MenuItemActivationResult }) {
+        startMainNavigation: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.publisherView = new PublisherView(this);
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        stopMainNavigation: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            this.publisherView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 60,
@@ -157,17 +173,22 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 }
                 this.mainNavigationControls = null;
                 onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
             return true;
         },
         closeMainNavigationFlyout: function () {
             const controls = this.mainNavigationControls;
             this.mainNavigationControls = null;
             controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }
         },
         getPaddedFlyoutContent: function () {
             return (
@@ -182,12 +203,11 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             }
         },
         toggleFlyout: function (show) {
-            if (this.navigation.service) {
-                const isActive = show === undefined ? !this.navigation.menuItem.isActive : show;
-                return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), isActive);
+            if (!this.mainNavigationService) {
+                return;
             }
-            const state = show === undefined ? 'toggle' : show ? 'attach' : 'close';
-            this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [this, state]);
+            const isActive = show === undefined ? !this.menuItem.isActive : show;
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), isActive);
         },
 
         /**
