@@ -1,17 +1,19 @@
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { NavigationAdapter } from 'oskari-ui/util/NavigationAdapter';
 import { showFlyout } from 'oskari-ui/components/window';
 import { styled } from 'styled-components';
 import { MapLegendView } from './view/MapLegendView';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
-import './Flyout';
-import './Tile';
 import './plugin/MapLegendPlugin';
 import './publisher/MapLegendTool';
 import './resources/scss/style.scss';
 
 const FLYOUT_ID = 'MapLegend';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 const FlyoutPadding = styled('div')`
     margin: 0;
     padding: 1.5em 1.5em 1.5em 1.75em;
@@ -36,21 +38,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
     function () {
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this.plugin = null;
         this.loc = Oskari.getMsg.bind(null, this.getName());
         this.mapLegendView = null;
         this.mainNavigationControls = null;
-        this.navigation = new NavigationAdapter(this, {
-            createMenuItem: (navigation) => this.createMenuItem(navigation),
-            onStart: () => {
-                this.mapLegendView = new MapLegendView(this);
-            },
-            onStop: () => {
-                this.closeMainNavigationFlyout();
-                this.mapLegendView = null;
-            }
-        });
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -88,11 +81,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 this.createPlugin();
             } else {
                 // Let's extend UI
-                this.navigation.start();
-                if (!this.navigation.service) {
-                    // draw ui
-                    this.createUi();
-                }
+                this.startMainNavigation();
             }
             this._setupLayerTools();
             this._registerForGuidedTour();
@@ -164,8 +153,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const result = this.navigation.stop();
-            if (this.navigation.service) {
+            const result = this.stopMainNavigation();
+            if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
             const sandbox = this.sandbox;
@@ -175,7 +164,31 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
             sandbox.unregister(this);
             this.started = false;
         },
-        createMenuItem: function ({ MenuItem, MenuItemActivationResult }) {
+        startMainNavigation: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.mapLegendView = new MapLegendView(this);
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        stopMainNavigation: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeMainNavigationFlyout();
+            this.mapLegendView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 40,
@@ -202,51 +215,28 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 }
                 this.mainNavigationControls = null;
                 onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
             this.mainNavigationControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
             return true;
         },
         closeMainNavigationFlyout: function () {
             const controls = this.mainNavigationControls;
             this.mainNavigationControls = null;
             controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }
         },
         getPaddedFlyoutContent: function () {
             return <FlyoutPadding>{this.mapLegendView.getContent()}</FlyoutPadding>;
         },
         updateMainNavigationFlyout: function () {
             this.mainNavigationControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
-        },
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.maplegend.Flyout
-         * Oskari.mapframework.bundle.maplegend.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create('Oskari.mapframework.bundle.maplegend.Flyout', this);
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create('Oskari.mapframework.bundle.maplegend.Tile', this);
-        },
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
-        },
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
         },
         getPlugin: function () {
             return this.plugin;
@@ -269,22 +259,13 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
             return Oskari.dom.isEmbedded();
         },
         refreshUI: function () {
-            if (this.navigation.service) {
+            if (this.mainNavigationService) {
                 this.updateMainNavigationFlyout();
                 return;
             }
-            const uicomponent = this.isEmbedded() ? this.plugin : this.plugins['Oskari.userinterface.Flyout'];
-            if (uicomponent) {
-                uicomponent.refresh();
+            if (this.isEmbedded() && this.plugin) {
+                this.plugin.refresh();
             }
-        },
-        /**
-         * @method createUi
-         * (re)creates the UI for "all layers" functionality
-         */
-        createUi: function () {
-            this.plugins['Oskari.userinterface.Flyout'].createUi();
-            this.plugins['Oskari.userinterface.Tile'].refresh();
         },
         createPlugin: function () {
             if (this.plugin) {
@@ -349,11 +330,10 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
         },
 
         toggleFlyout: function (show) {
-            if (this.navigation.service) {
-                return this.navigation.service.setActive(this.navigation.menuItem.getMenuItemId(), show);
+            if (!this.mainNavigationService) {
+                return;
             }
-            const request = show ? 'attach' : 'close';
-            this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, request, this.getName()]);
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), show);
         },
         /**
          * @static
@@ -431,5 +411,5 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
          * @property {String[]} protocol
          * @static
          */
-        protocol: ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module', 'Oskari.userinterface.Extension']
+        protocol: ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module']
     });
