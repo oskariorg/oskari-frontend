@@ -212,7 +212,6 @@ Oskari.registerLocalization({
             'wfs': 'Vektoritaso',
             'vector': 'Vektoritaso',
             'userlayer': 'Oma aineisto',
-            'myplaces': 'Oma karttataso',
             'analysislayer': 'Oma analyysi',
             'tiles3d': '3D-taso'
         },
