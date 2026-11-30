@@ -78,9 +78,9 @@ const gatherResultKeys = (results) => {
 
 /** Tool for gathering faulty localizations for bundle
 * Usage:
-* node faulty-locale.js myplaces3
-* node faulty-locale.js myplaces3 text
-* node faulty-locale.js myplaces3 csv fr is ru
+* node faulty-locale.js myfeatures
+* node faulty-locale.js myfeatures text
+* node faulty-locale.js myfeatures csv fr is ru
 */
 
 const [ig, nore, bundle, output, ...langs] = process.argv;

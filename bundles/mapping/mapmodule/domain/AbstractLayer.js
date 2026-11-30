@@ -632,7 +632,7 @@ Oskari.clazz.define(
         /**
          * @method setMetaType
          * @param {String} type used to group layers by f.ex. functionality.
-         * Layers can be fetched based on metatype f.ex. 'myfeatures'
+         * Layers can be fetched based on metatype.
          */
         setMetaType: function (type) {
             this._metaType = type;
@@ -640,7 +640,7 @@ Oskari.clazz.define(
         /**
          * @method getMetaType
          * @return {String} type used to group layers by f.ex. functionality.
-         * Layers can be fetched based on metatype f.ex. 'myfeatures'
+         * Layers can be fetched based on metatype.
          */
         getMetaType: function () {
             return this._metaType;
