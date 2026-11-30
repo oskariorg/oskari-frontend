@@ -10,7 +10,7 @@ Other bundles can add tabs to list data related to their domain (eg. my places, 
 
 ![Display user data](mydata.png)
 
-*Here shown with tabs added by `myplaces` and `myplacesimport` bundles*
+*Here shown with tabs added by `myfeatures` and `myplacesimport` bundles*
 
 ## TODO
 

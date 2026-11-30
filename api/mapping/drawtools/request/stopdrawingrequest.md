@@ -37,14 +37,14 @@ Oskari.getSandbox().postRequestByName('DrawTools.StopDrawingRequest', ['measure'
 
 This expects that drawing has been started for id 'measure' and will result in an 'DrawingEvent' where id is 'measure' with the measure data available in event.getData().
 
-Complete a draw for 'myplaces' functionality and clear 'myplaces' drawings from the map:
+Complete a draw for 'myDrawing' functionality and clear 'myDrawing' drawings from the map:
 ```javascript
-Oskari.getSandbox().postRequestByName('DrawTools.StopDrawingRequest', ['myplaces', true]);
+Oskari.getSandbox().postRequestByName('DrawTools.StopDrawingRequest', ['myDrawing', true]);
 ```
-Again, this expects that drawing has been started for id 'myplaces' and will result in an 'DrawingEvent' where id is 'myplaces' with the drawn shape as geojson available in event.getGeoJson().
+Again, this expects that drawing has been started for id 'myDrawing' and will result in an 'DrawingEvent' where id is 'myDrawing' with the drawn shape as geojson available in event.getGeoJson().
 
 
-Clear 'myplaces' drawings and don't send out an event:
+Clear 'myDrawing' drawings and don't send out an event:
 ```javascript
 Oskari.getSandbox().postRequestByName('DrawTools.StopDrawingRequest', ['measure', true, true]);
 ```

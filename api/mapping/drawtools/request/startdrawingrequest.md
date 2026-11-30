@@ -138,7 +138,7 @@ sb.postRequestByName('DrawTools.StartDrawingRequest', ['bufferedselect', 'LineSt
 DrawingEvent's bufferedGeoJson can be used for selection.
 
 
-Start to draw a polygon for 'myplaces' functionality with specific style and area size limit:
+Start to draw a polygon for 'myDrawing' functionality with specific style and area size limit:
 ```javascript
  const style = {
 	    draw : {
@@ -188,14 +188,14 @@ Start to draw a polygon for 'myplaces' functionality with specific style and are
 	        }
 	    }
 };
-Oskari.getSandbox().postRequestByName('DrawTools.StartDrawingRequest', ['myplaces', 'Polygon', {
+Oskari.getSandbox().postRequestByName('DrawTools.StartDrawingRequest', ['myDrawing', 'Polygon', {
     showMeasureOnMap: true,
 	style: style,
 	limits: { area: 10000 }
 }]);
 ```
 
-Start to modify a polygon for 'myplaces' functionality:
+Start to modify a polygon for 'myDrawing' functionality:
 ```javascript
 const geometry = {
 	"type": "Polygon",
@@ -210,7 +210,7 @@ const geometry = {
 	]
 };
 
-Oskari.getSandbox().postRequestByName('DrawTools.StartDrawingRequest', ['myplaces', 'Polygon', {
+Oskari.getSandbox().postRequestByName('DrawTools.StartDrawingRequest', ['myDrawing', 'Polygon', {
 	showMeasureOnMap: true,
 	drawControl: false,
 	geojson: geometry
