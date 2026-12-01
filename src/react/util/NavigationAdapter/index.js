@@ -1,1 +1,0 @@
-export { NavigationAdapter } from './NavigationAdapter';

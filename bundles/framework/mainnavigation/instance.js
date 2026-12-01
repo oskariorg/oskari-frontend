@@ -3,7 +3,6 @@ import { BasicBundleInstance } from 'oskari-ui/BasicBundleInstance';
 import { getReactRoot, unmountReactRoot } from 'oskari-ui/components/window';
 import { ThemeProvider } from 'oskari-ui/util';
 import { MainNavigationService } from './service/MainNavigationService';
-import { LegacyExtensionSwitchCoordinator } from './LegacyExtensionSwitchCoordinator';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const MENUBAR_CONTAINER_ID = '#menubar';
@@ -16,7 +15,6 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
         this.mockContent = '<div><h3>Navigationbar</h1></div>';
         this.container = null;
         this.mainNavigationService = null;
-        this.legacyExtensionSwitchCoordinator = null;
         this.onMenuItemActiveChange = (id, isActive) => this.mainNavigationService.setActive(id, isActive);
     }
 
@@ -25,8 +23,6 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
         super.start(sandbox);
         this.mainNavigationService = new MainNavigationService();
         sandbox.registerService(this.mainNavigationService);
-        this.legacyExtensionSwitchCoordinator = new LegacyExtensionSwitchCoordinator(this, this.mainNavigationService);
-        this.legacyExtensionSwitchCoordinator.start();
         this.mainNavigationService.addListener(this);
         this.attachToExistingDom();
         this.render();
@@ -102,8 +98,6 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
     }
 
     stop () {
-        this.legacyExtensionSwitchCoordinator.stop();
-        this.legacyExtensionSwitchCoordinator = null;
         this.mainNavigationService.removeListener(this);
         this.mainNavigationService.getMenuItems().forEach((item) => this.mainNavigationService.removeMenuItem(item.id));
         unmountReactRoot(this.container);
