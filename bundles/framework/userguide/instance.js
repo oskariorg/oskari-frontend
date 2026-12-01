@@ -108,12 +108,14 @@ export class UserGuideBundleInstance extends DefaultExtension {
             name: this.getTitle(),
             tooltip: this.getDescription(),
             keepActive: true,
+            onChange: () => this.mainNavigationService?.notifyListeners(),
+            onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive, { switching = false } = {}) => {
                 if (isActive) {
                     this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                     return MenuItemActivationResult.OK;
                 }
-                if (switching && menuItem.isActive) {
+                if (switching && this.mainNavigationService?.isMenuItemActive(menuItem.getMenuItemId())) {
                     return MenuItemActivationResult.KEEP_OPEN;
                 }
                 this.closeMainNavigationFlyout();

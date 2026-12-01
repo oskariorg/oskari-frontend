@@ -121,6 +121,8 @@ Oskari.clazz.define(
                 sortOrder: 20,
                 name: title,
                 tooltip: title,
+                onChange: () => this.mainNavigationService?.notifyListeners(),
+                onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (!isActive) {
                         this.getViewHandler()?.close(SEARCH_VIEW);
@@ -131,7 +133,7 @@ Oskari.clazz.define(
                 }
             });
         },
-        updateMainNavigationSubItems: function (isActive = this.menuItem?.isActive) {
+        updateMainNavigationSubItems: function (isActive = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId())) {
             this.menuItem?.setSubItems(isActive
                 ? <MenuSubItems
                     activeViews={[...this.activeNavigationViews]}
@@ -291,7 +293,7 @@ Oskari.clazz.define(
                     return;
                 }
                 this.getViewHandler().updateLayer('onMap', true);
-                const isAttached = this.menuItem?.isActive;
+                const isAttached = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId());
                 if (!isAttached && this.stateHandler.getState().indicators.length < 1) {
                     // layer has added from layerlist and doesn't have indicators
                     this.showSearchFlyout();

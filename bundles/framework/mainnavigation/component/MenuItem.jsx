@@ -1,9 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Badge } from 'oskari-ui';
-import { showFlyout } from 'oskari-ui/components/window';
 import { keyframes, styled } from 'styled-components';
-import { MenuItemActivationResult } from './MenuItemActivationResult';
 
 const ACTIVATION_KEYS = ['Enter', ' '];
 const MENU_ITEM_ID_SUFFIX = '-menuitem';
@@ -80,16 +78,14 @@ const StyledBadge = styled(Badge)`
 `;
 
 /**
- * Default menu item behavior, independent of whether the React view is mounted.
+ * Menu item metadata and bundle callbacks, independent of whether the React view is mounted.
  * Id is given as `id` or derived from `bundleId` (bundleId + '-menuitem').
- * Custom setActive and setBadge callbacks replace the default methods entirely.
+ * setActive, onChange and onClose are given in the options. Custom setBadge and render callbacks replace the default methods entirely.
  */
 export class MenuItem {
     constructor (options) {
-        this.flyoutControls = null;
-        this.isActive = false;
-        this.onChange = null;
-        this.onClose = null;
+        this.onChange = options.onChange;
+        this.onClose = options.onClose;
         this.update(options);
         if (typeof options.setActive === 'function') {
             this.setActive = options.setActive;
@@ -106,11 +102,6 @@ export class MenuItem {
         return this.id;
     }
 
-    connect (onChange, onClose) {
-        this.onChange = onChange;
-        this.onClose = onClose;
-    }
-
     update (options) {
         this.options = { ...options };
         this.id = options.id || options.bundleId + MENU_ITEM_ID_SUFFIX;
@@ -121,45 +112,6 @@ export class MenuItem {
         }
         if (Object.hasOwn(options, 'subItems')) {
             this.subItems = options.subItems;
-        }
-    }
-
-    setActive (isActive, { switching = false } = {}) {
-        if (!isActive && switching && this.options.keepActive && this.isActive) {
-            return MenuItemActivationResult.KEEP_OPEN;
-        }
-        if (!isActive) {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            try {
-                controls?.close();
-            } catch (error) {
-                this.flyoutControls = controls;
-                return MenuItemActivationResult.FAILED;
-            }
-            this.isActive = false;
-            return MenuItemActivationResult.OK;
-        }
-        if (this.flyoutControls) {
-            this.isActive = true;
-            return MenuItemActivationResult.OK;
-        }
-        try {
-            const controls = showFlyout(this.name, `${this.name} flyout`, () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                this.onClose?.(this.id);
-            });
-            if (!controls) {
-                return MenuItemActivationResult.FAILED;
-            }
-            this.flyoutControls = controls;
-            this.isActive = true;
-            return MenuItemActivationResult.OK;
-        } catch (error) {
-            return MenuItemActivationResult.FAILED;
         }
     }
 
@@ -186,22 +138,13 @@ export class MenuItem {
         return {
             ...this.options,
             id: this.id,
-            isActive: this.isActive,
             badge: this.badge,
             subItems: this.subItems
         };
     }
 
-    render (onActiveChange) {
-        return <MenuItemView key={this.id} {...this.getState()} onActiveChange={onActiveChange} />;
-    }
-
-    dispose () {
-        const controls = this.flyoutControls;
-        this.flyoutControls = null;
-        controls?.close();
-        this.onChange = null;
-        this.onClose = null;
+    render (onActiveChange, isActive) {
+        return <MenuItemView key={this.id} {...this.getState()} isActive={isActive} onActiveChange={onActiveChange} />;
     }
 }
 

@@ -4,7 +4,6 @@ import { beforeEach, afterEach } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MenuItem } from './MenuItem';
 import { MainNavigationService } from '../service/MainNavigationService';
-import { showFlyout } from 'oskari-ui/components/window';
 
 const SUB_ITEMS_MENU_ID = 'sub-items-menu';
 const SUB_ITEMS_MENU_TITLE = 'Sub items menu';
@@ -13,7 +12,6 @@ const UPDATED_SUB_ITEM_TITLE = 'Updated bundle action';
 
 jest.mock('oskari-ui/BasicBundleInstance', () => ({ BasicBundleInstance: class {} }));
 jest.mock('oskari-ui', () => ({ Badge: 'span' }));
-jest.mock('oskari-ui/components/window', () => ({ showFlyout: jest.fn() }));
 
 describe('MenuItem activation', () => {
     let service;
@@ -22,11 +20,16 @@ describe('MenuItem activation', () => {
     beforeEach(() => {
         service = new MainNavigationService();
         onActiveChange = (id, isActive) => service.setActive(id, isActive);
-        showFlyout.mockReset();
-        showFlyout.mockImplementation((title, content, onClose) => ({ close: jest.fn(onClose) }));
     });
 
     afterEach(cleanup);
+
+    const createItem = (options) => new MenuItem({
+        setActive: jest.fn(() => MenuItemActivationResult.OK),
+        onChange: () => service.notifyListeners(),
+        onClose: (id) => service.setActive(id, false),
+        ...options
+    });
 
     const Navigation = () => {
         const [items, setItems] = useState(service.getMenuItems());
@@ -35,39 +38,37 @@ describe('MenuItem activation', () => {
             service.addListener(listener);
             return () => service.removeListener(listener);
         }, []);
-        return items.map(item => item.render(onActiveChange));
+        return items.map(item => item.render(onActiveChange, service.isMenuItemActive(item.id)));
     };
 
-    test('uses a default flyout and synchronizes closing with the service', () => {
-        service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
+    test('synchronizes closing from the constructor callback with the service', () => {
+        const item = service.addMenuItem(createItem({ id: 'first', name: 'First' }));
         render(<Navigation />);
         fireEvent.click(screen.getByRole('button', { name: 'First' }));
-        expect(showFlyout).toHaveBeenCalledWith('First', 'First flyout', expect.any(Function));
+        expect(item.setActive).toHaveBeenLastCalledWith(true);
         expect(service.getActiveMenuItemIds()).toEqual(['first']);
-        const onClose = showFlyout.mock.calls[0][2];
-        act(() => onClose());
+        expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
+        act(() => item.onClose('first'));
         expect(service.getActiveMenuItemIds()).toEqual([]);
         expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('false');
     });
 
-    test('closes the previous flyout when switching items and does not reopen on badge changes', () => {
-        service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
-        service.addMenuItem(new MenuItem({ id: 'second', name: 'Second' }));
+    test('closes the previous item when switching items and does not reactivate on badge changes', () => {
+        const first = service.addMenuItem(createItem({ id: 'first', name: 'First' }));
+        const second = service.addMenuItem(createItem({ id: 'second', name: 'Second' }));
         render(<Navigation />);
         fireEvent.click(screen.getByRole('button', { name: 'First' }));
-        const firstControls = showFlyout.mock.results[0].value;
         act(() => service.setBadge('first', 2));
-        expect(showFlyout).toHaveBeenCalledTimes(1);
-        expect(firstControls.close).not.toHaveBeenCalled();
+        expect(first.setActive).toHaveBeenCalledTimes(1);
         fireEvent.click(screen.getByRole('button', { name: 'Second' }));
-        expect(firstControls.close).toHaveBeenCalledTimes(1);
-        expect(showFlyout).toHaveBeenCalledTimes(2);
+        expect(first.setActive).toHaveBeenLastCalledWith(false, { switching: true });
+        expect(second.setActive).toHaveBeenLastCalledWith(true);
         expect(service.getActiveMenuItemIds()).toEqual(['second']);
     });
 
-    test('uses the item callback instead of the default flyout', () => {
+    test('uses the item callback for activation', () => {
         const setActive = jest.fn(() => MenuItemActivationResult.OK);
-        service.addMenuItem(new MenuItem({ id: 'custom', name: 'Custom', setActive }));
+        service.addMenuItem(createItem({ id: 'custom', name: 'Custom', setActive }));
         render(<Navigation />);
         const button = screen.getByRole('button', { name: 'Custom' });
         fireEvent.keyDown(button, { key: 'Enter' });
@@ -75,21 +76,19 @@ describe('MenuItem activation', () => {
         fireEvent.keyDown(button, { key: ' ' });
         expect(setActive).toHaveBeenLastCalledWith(false);
         expect(setActive).toHaveBeenCalledTimes(2);
-        expect(showFlyout).not.toHaveBeenCalled();
     });
 
-    test('closes the default flyout when the item is removed', () => {
-        service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
+    test('deactivates the item when it is removed', () => {
+        const item = service.addMenuItem(createItem({ id: 'first', name: 'First' }));
         render(<Navigation />);
         act(() => service.setActive('first'));
-        const controls = showFlyout.mock.results[0].value;
         act(() => service.removeMenuItem('first'));
-        expect(controls.close).toHaveBeenCalledTimes(1);
+        expect(item.setActive).toHaveBeenLastCalledWith(false);
         expect(service.getActiveMenuItemIds()).toEqual([]);
         expect(screen.queryByRole('button')).toBeNull();
     });
     test('renders badge changes from the service and removes a cleared badge', () => {
-        service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
+        service.addMenuItem(createItem({ id: 'first', name: 'First' }));
         render(<Navigation />);
         const button = screen.getByRole('button');
         act(() => service.setBadge('first', 0));
@@ -112,7 +111,7 @@ describe('MenuItem activation', () => {
                 }}>{SUB_ITEM_TITLE} {count}</button>
             );
         };
-        const item = new MenuItem({ id: SUB_ITEMS_MENU_ID, name: SUB_ITEMS_MENU_TITLE, subItems: <SubItems /> });
+        const item = createItem({ id: SUB_ITEMS_MENU_ID, name: SUB_ITEMS_MENU_TITLE, subItems: <SubItems /> });
         service.addMenuItem(item);
         render(<Navigation />);
         const menuButton = screen.getByRole('button', { name: SUB_ITEMS_MENU_TITLE });
@@ -127,19 +126,18 @@ describe('MenuItem activation', () => {
         expect(onKeyDown).toHaveBeenCalledTimes(2);
         expect(screen.getByRole('button', { name: `${SUB_ITEM_TITLE} 1` })).toBe(subButton);
         expect(service.getActiveMenuItemIds()).toEqual([]);
-        expect(showFlyout).not.toHaveBeenCalled();
+        expect(item.setActive).not.toHaveBeenCalled();
         act(() => service.setBadge(SUB_ITEMS_MENU_ID, 3));
         expect(screen.getByRole('button', { name: `${SUB_ITEM_TITLE} 1` })).toBe(subButton);
     });
 
-    test('replaces and clears subitems without changing activation or the flyout', () => {
-        const item = new MenuItem({ id: SUB_ITEMS_MENU_ID, name: SUB_ITEMS_MENU_TITLE });
+    test('replaces and clears subitems without changing activation', () => {
+        const item = createItem({ id: SUB_ITEMS_MENU_ID, name: SUB_ITEMS_MENU_TITLE });
         item.setSubItems(<span>{SUB_ITEM_TITLE}</span>);
         service.addMenuItem(item);
         render(<Navigation />);
         expect(screen.getByText(SUB_ITEM_TITLE)).toBeTruthy();
         act(() => service.setActive(SUB_ITEMS_MENU_ID));
-        const controls = item.flyoutControls;
         const updated = <span>{UPDATED_SUB_ITEM_TITLE}</span>;
         act(() => item.setSubItems(updated));
         expect(screen.queryByText(SUB_ITEM_TITLE)).toBeNull();
@@ -153,74 +151,61 @@ describe('MenuItem activation', () => {
         act(() => item.setSubItems(null));
         expect(screen.queryByText(UPDATED_SUB_ITEM_TITLE)).toBeNull();
         expect(service.getActiveMenuItemIds()).toEqual([SUB_ITEMS_MENU_ID]);
-        expect(showFlyout).toHaveBeenCalledTimes(1);
-        expect(controls.close).not.toHaveBeenCalled();
+        expect(item.setActive).toHaveBeenCalledTimes(1);
     });
 
     test('allows replacing badge behavior without running its default setter', () => {
         const setBadge = jest.fn();
-        service.addMenuItem(new MenuItem({ id: 'custom', name: 'Custom', badge: 2, setBadge }));
+        service.addMenuItem(createItem({ id: 'custom', name: 'Custom', badge: 2, setBadge }));
         render(<Navigation />);
         act(() => service.setBadge('custom', 9));
         expect(setBadge).toHaveBeenCalledWith(9);
         expect(service.getMenuItems()[0].badge).toBe(2);
     });
 
-    test('runs defaults before mounting and preserves the flyout across metadata updates', () => {
-        const item = service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
+    test('keeps activation and badge before mounting and across metadata updates', () => {
+        const item = service.addMenuItem(createItem({ id: 'first', name: 'First' }));
         service.setActive('first');
         service.setBadge('first', 3);
-        const controls = showFlyout.mock.results[0].value;
         item.update({ id: 'first', name: 'First', tooltip: 'Updated' });
         service.addMenuItem(item);
         render(<Navigation />);
-        expect(showFlyout).toHaveBeenCalledTimes(1);
+        expect(item.setActive).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
         expect(service.getMenuItems()[0].badge).toBe(3);
         act(() => service.removeMenuItem('first'));
-        expect(controls.close).toHaveBeenCalledTimes(1);
+        expect(item.setActive).toHaveBeenLastCalledWith(false);
     });
 
-    test('ignores an old flyout close callback after reactivation', () => {
-        service.addMenuItem(new MenuItem({ id: 'first', name: 'First' }));
-        render(<Navigation />);
-        act(() => service.setActive('first'));
-        const oldClose = showFlyout.mock.calls[0][2];
-        act(() => service.setActive('first', false));
-        act(() => service.setActive('first'));
-        act(() => oldClose());
-        expect(service.getActiveMenuItemIds()).toEqual(['first']);
-        expect(service.getMenuItems()[0].isActive).toBe(true);
-    });
-
-    test('replaces an active item instance and disposes its previous flyout', () => {
-        const original = new MenuItem({ id: 'first', name: 'First' });
+    test('replaces an active item instance and deactivates the previous one', () => {
+        const original = createItem({ id: 'first', name: 'First' });
         service.addMenuItem(original);
         render(<Navigation />);
         act(() => service.setActive('first'));
-        const controls = showFlyout.mock.results[0].value;
-        const replacement = new MenuItem({ id: 'first', name: 'Replacement' });
+        const replacement = createItem({ id: 'first', name: 'Replacement' });
         act(() => service.addMenuItem(replacement));
-        expect(controls.close).toHaveBeenCalledTimes(1);
-        expect(showFlyout).toHaveBeenCalledTimes(2);
+        expect(original.setActive).toHaveBeenLastCalledWith(false);
+        expect(replacement.setActive).toHaveBeenCalledWith(true);
         expect(service.getActiveMenuItemIds()).toEqual(['first']);
         act(() => service.addMenuItem(replacement));
-        expect(showFlyout).toHaveBeenCalledTimes(2);
+        expect(replacement.setActive).toHaveBeenCalledTimes(1);
         act(() => service.removeMenuItem('first'));
     });
 
     test('can replace rendering directly in the item settings', () => {
-        service.addMenuItem(new MenuItem({
+        const item = service.addMenuItem(createItem({
             id: 'custom',
             name: 'Custom',
-            render (onActiveChange) {
-                return <button key={this.id} data-testid="custom-item" onClick={() => onActiveChange(this.id, !this.isActive)}>{this.name}</button>;
+            render (onActiveChange, isActive) {
+                return <button key={this.id} data-testid="custom-item" onClick={() => onActiveChange(this.id, !isActive)}>{this.name}</button>;
             }
         }));
         render(<Navigation />);
         expect(screen.getByTestId('custom-item')).toBe(screen.getByRole('button'));
         fireEvent.click(screen.getByRole('button'));
-        expect(showFlyout).toHaveBeenCalledWith('Custom', 'Custom flyout', expect.any(Function));
+        expect(item.setActive).toHaveBeenLastCalledWith(true);
+        fireEvent.click(screen.getByRole('button'));
+        expect(item.setActive).toHaveBeenLastCalledWith(false);
     });
 
     test('replaces methods directly without changing the settings prototype or other items', () => {
@@ -229,8 +214,8 @@ describe('MenuItem activation', () => {
         const options = {
             id: 'inline',
             name: 'Inline',
+            onChange: () => service.notifyListeners(),
             setActive (isActive) {
-                this.isActive = isActive;
                 customActive(isActive);
                 return MenuItemActivationResult.OK;
             },
@@ -250,13 +235,12 @@ describe('MenuItem activation', () => {
         expect(Object.getPrototypeOf(options)).toBe(prototype);
         expect(item.setActive).toBe(options.setActive);
         expect(item.setBadge).toBe(options.setBadge);
-        const other = new MenuItem({ id: 'other', name: 'Other' });
+        const other = createItem({ id: 'other', name: 'Other' });
         service.addMenuItem(item);
         service.addMenuItem(other);
         render(<Navigation />);
         fireEvent.click(screen.getByRole('button', { name: 'Inline' }));
         expect(customActive).toHaveBeenCalledWith(true);
-        expect(showFlyout).not.toHaveBeenCalled();
         act(() => service.setBadge('inline', 3));
         expect(customBadge).toHaveBeenCalledWith(3);
         expect(item.badge).toBe(6);
@@ -264,27 +248,5 @@ describe('MenuItem activation', () => {
         expect(screen.getByRole('button', { name: 'Inline' }).querySelector('[count]').getAttribute('count')).toBe('6');
         fireEvent.click(screen.getByRole('button', { name: 'Other' }));
         expect(customActive).toHaveBeenLastCalledWith(false);
-    });
-
-    test('returns enum results for default opening, keep-open and explicit closing', () => {
-        const item = new MenuItem({ id: 'pinned', name: 'Pinned', keepActive: true });
-        expect(item.setActive(true)).toBe(MenuItemActivationResult.OK);
-        expect(item.setActive(false, { switching: true })).toBe(MenuItemActivationResult.KEEP_OPEN);
-        expect(item.isActive).toBe(true);
-        expect(item.setActive(false)).toBe(MenuItemActivationResult.OK);
-        expect(item.isActive).toBe(false);
-    });
-
-    test('returns failed without committing state when default opening or closing throws', () => {
-        const item = new MenuItem({ id: 'first', name: 'First' });
-        showFlyout.mockImplementationOnce(() => { throw new Error('Cannot open'); });
-        expect(item.setActive(true)).toBe(MenuItemActivationResult.FAILED);
-        expect(item.isActive).toBe(false);
-        expect(item.setActive(true)).toBe(MenuItemActivationResult.OK);
-        const controls = item.flyoutControls;
-        controls.close.mockImplementationOnce(() => { throw new Error('Cannot close'); });
-        expect(item.setActive(false)).toBe(MenuItemActivationResult.FAILED);
-        expect(item.isActive).toBe(true);
-        expect(item.flyoutControls).toBe(controls);
     });
 });

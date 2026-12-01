@@ -1,6 +1,6 @@
 import { MenuItemActivationResult } from '../component/MenuItemActivationResult';
 
-const MENU_ITEM_METHODS = ['connect', 'render', 'setActive', 'setBadge', 'dispose'];
+const MENU_ITEM_METHODS = ['render', 'setActive', 'setBadge'];
 const EXTENSION_UPDATED_EVENT = 'userinterface.ExtensionUpdatedEvent';
 
 export class MainNavigationService {
@@ -30,21 +30,7 @@ export class MainNavigationService {
             if (wasActive && this.setActive(existingItem.id, false) !== MenuItemActivationResult.OK) {
                 return null;
             }
-            existingItem.dispose();
         }
-        item.isActive = this.activeMenuItems.includes(item);
-        item.connect(
-            () => {
-                if (this.menuItems.includes(item)) {
-                    this.notifyListeners();
-                }
-            },
-            (id) => {
-                if (this.menuItems.includes(item)) {
-                    this.setActive(id, false);
-                }
-            }
-        );
         if (existingIndex === -1) {
             this.menuItems.push(item);
         } else {
@@ -59,9 +45,6 @@ export class MainNavigationService {
     }
 
     getMenuItems () {
-        this.menuItems.forEach(item => {
-            item.isActive = this.activeMenuItems.includes(item);
-        });
         return [...this.menuItems];
     }
 
@@ -71,6 +54,10 @@ export class MainNavigationService {
 
     getActiveMenuItemIds () {
         return this.activeMenuItems.map(item => item.id);
+    }
+
+    isMenuItemActive (id) {
+        return this.activeMenuItems.some((item) => item.id === id);
     }
 
     setBadge (id, badge) {
@@ -84,7 +71,6 @@ export class MainNavigationService {
             return MenuItemActivationResult.FAILED;
         }
         const wasActive = this.activeMenuItems.includes(nextItem);
-        nextItem.isActive = wasActive;
         if (wasActive === isActive) {
             return MenuItemActivationResult.OK;
         }
@@ -114,7 +100,6 @@ export class MainNavigationService {
 
     applyActive (item, isActive, context) {
         const wasActive = this.activeMenuItems.includes(item);
-        item.isActive = wasActive;
         let result;
         try {
             result = context ? item.setActive(isActive, context) : item.setActive(isActive);
@@ -127,12 +112,8 @@ export class MainNavigationService {
             } else if (!isActive) {
                 this.activeMenuItems = this.activeMenuItems.filter(activeItem => activeItem !== item);
             }
-            item.isActive = isActive;
-        } else {
-            item.isActive = wasActive;
-            if (result === MenuItemActivationResult.KEEP_OPEN && (!context?.switching || isActive || !wasActive)) {
-                return MenuItemActivationResult.FAILED;
-            }
+        } else if (result === MenuItemActivationResult.KEEP_OPEN && (!context?.switching || isActive || !wasActive)) {
+            return MenuItemActivationResult.FAILED;
         }
         return Object.values(MenuItemActivationResult).includes(result) ? result : MenuItemActivationResult.FAILED;
     }
@@ -145,7 +126,6 @@ export class MainNavigationService {
                 return result;
             }
         }
-        this.menuItems.find((item) => item.id === id)?.dispose();
         this.menuItems = this.menuItems.filter((item) => item.id !== id);
         this.notifyListeners();
         return MenuItemActivationResult.OK;

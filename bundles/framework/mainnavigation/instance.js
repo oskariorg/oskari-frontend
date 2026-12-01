@@ -77,7 +77,7 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
                         })
                         .map((menuItem) => (
                             <li key={menuItem.id}>
-                                {menuItem.render(this.onMenuItemActiveChange)}
+                                {menuItem.render(this.onMenuItemActiveChange, this.mainNavigationService.isMenuItemActive(menuItem.id))}
                             </li>
                         ))}
                 </ul>

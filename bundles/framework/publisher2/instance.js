@@ -152,6 +152,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 sortOrder: 60,
                 name: Oskari.getMsg(BUNDLE_KEY, MENU_ITEM_TITLE_KEY),
                 tooltip: Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY),
+                onChange: () => this.mainNavigationService?.notifyListeners(),
+                onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
                         const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
@@ -206,7 +208,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             if (!this.mainNavigationService) {
                 return;
             }
-            const isActive = show === undefined ? !this.menuItem.isActive : show;
+            const isActive = show === undefined ? !this.mainNavigationService.isMenuItemActive(this.menuItem.getMenuItemId()) : show;
             return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), isActive);
         },
 
