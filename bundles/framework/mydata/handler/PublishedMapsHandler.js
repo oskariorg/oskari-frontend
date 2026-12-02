@@ -248,7 +248,7 @@ class MapsHandler extends StateHandler {
             const req = publishMapEditorRequestBuilder(data);
             sandbox.request(this.instance, req);
         }
-        this.instance.closeFlyout();
+        this.instance.deactivateMenuItem();
     }
 
     createEventHandlers () {

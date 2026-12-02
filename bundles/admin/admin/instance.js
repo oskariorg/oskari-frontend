@@ -17,7 +17,7 @@ const FlyoutPadding = styled('div')`
 export class GenericAdmin extends BasicBundleInstance {
     constructor () {
         super(BUNDLE_NAME);
-        this.mainNavigationControls = null;
+        this.flyoutControls = null;
         this.adminView = null;
         this.mainNavigationService = null;
         this.menuItem = null;
@@ -25,7 +25,7 @@ export class GenericAdmin extends BasicBundleInstance {
 
     start (sandbox) {
         super.start(sandbox);
-        this.startMainNavigation();
+        this.registerMenuItem();
         this.addRequestHandler(ADD_TAB_NAME, (req) => this.addTab({
             title: req.getTitle(),
             content: req.getContent(),
@@ -34,7 +34,7 @@ export class GenericAdmin extends BasicBundleInstance {
         }));
     }
 
-    startMainNavigation () {
+    registerMenuItem () {
         this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
         if (!this.mainNavigationService) {
             Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
@@ -45,7 +45,7 @@ export class GenericAdmin extends BasicBundleInstance {
         this.mainNavigationService.addMenuItem(this.menuItem);
     }
 
-    stopMainNavigation () {
+    unregisterMenuItem () {
         if (!this.mainNavigationService) {
             return MenuItemActivationResult.OK;
         }
@@ -53,7 +53,7 @@ export class GenericAdmin extends BasicBundleInstance {
         if (result !== MenuItemActivationResult.OK) {
             return result;
         }
-        this.closeMainNavigationFlyout();
+        this.closeFlyout();
         this.adminView = null;
         this.menuItem = null;
         this.mainNavigationService = null;
@@ -70,39 +70,39 @@ export class GenericAdmin extends BasicBundleInstance {
             onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive) => {
                 if (isActive) {
-                    const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                    const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                     return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
                 }
-                this.closeMainNavigationFlyout();
+                this.closeFlyout();
                 return MenuItemActivationResult.OK;
             }
         });
         return menuItem;
     }
 
-    showMainNavigationFlyout (onClose) {
-        if (this.mainNavigationControls) {
+    openFlyout (onClose) {
+        if (this.flyoutControls) {
             return true;
         }
         const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-            if (this.mainNavigationControls !== controls) {
+            if (this.flyoutControls !== controls) {
                 return;
             }
-            this.mainNavigationControls = null;
+            this.flyoutControls = null;
             onClose();
             this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
         }, { id: FLYOUT_ID });
         if (!controls) {
             return false;
         }
-        this.mainNavigationControls = controls;
+        this.flyoutControls = controls;
         this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
         return true;
     }
 
-    closeMainNavigationFlyout () {
-        const controls = this.mainNavigationControls;
-        this.mainNavigationControls = null;
+    closeFlyout () {
+        const controls = this.flyoutControls;
+        this.flyoutControls = null;
         controls?.close();
         if (controls) {
             this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
@@ -117,8 +117,8 @@ export class GenericAdmin extends BasicBundleInstance {
         );
     }
 
-    updateMainNavigationFlyout () {
-        this.mainNavigationControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+    updateFlyout () {
+        this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
     }
 
     addTab (item) {
@@ -126,7 +126,7 @@ export class GenericAdmin extends BasicBundleInstance {
             return;
         }
         this.adminView.addTab(item);
-        this.updateMainNavigationFlyout();
+        this.updateFlyout();
     }
 
     getTitle () {
@@ -138,7 +138,7 @@ export class GenericAdmin extends BasicBundleInstance {
     }
 
     stop () {
-        const result = this.stopMainNavigation();
+        const result = this.unregisterMenuItem();
         if (result !== MenuItemActivationResult.OK) {
             return result;
         }

@@ -32,7 +32,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
         this.started = false;
         this.loc = Oskari.getMsg.bind(null, this.getName());
         this.adminUsersView = null;
-        this.mainNavigationControls = null;
+        this.flyoutControls = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -78,7 +78,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
             sandbox.register(this);
             this.sandbox = sandbox;
 
-            this.startMainNavigation();
+            this.registerMenuItem();
         },
         /**
          * @method init
@@ -106,7 +106,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const result = this.stopMainNavigation();
+            const result = this.unregisterMenuItem();
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
@@ -114,17 +114,17 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
             this.sandbox.unregister(this);
             this.started = false;
         },
-        startMainNavigation: function () {
+        registerMenuItem: function () {
             this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
             if (!this.mainNavigationService) {
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
                 return;
             }
-            this.adminUsersView = new AdminUsersView(this, () => this.updateMainNavigationFlyout());
+            this.adminUsersView = new AdminUsersView(this, () => this.updateFlyout());
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        stopMainNavigation: function () {
+        unregisterMenuItem: function () {
             if (!this.mainNavigationService) {
                 return MenuItemActivationResult.OK;
             }
@@ -132,7 +132,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeMainNavigationFlyout();
+            this.closeFlyout();
             this.adminUsersView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
@@ -148,41 +148,41 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                         if (!opened) {
                             return MenuItemActivationResult.FAILED;
                         }
                         this.adminUsersView.fetchData();
                         return MenuItemActivationResult.OK;
                     }
-                    this.closeMainNavigationFlyout();
+                    this.closeFlyout();
                     return MenuItemActivationResult.OK;
                 }
             });
             return menuItem;
         },
-        showMainNavigationFlyout: function (onClose) {
-            if (this.mainNavigationControls) {
+        openFlyout: function (onClose) {
+            if (this.flyoutControls) {
                 return true;
             }
             const controls = showFlyout(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
-                if (this.mainNavigationControls !== controls) {
+                if (this.flyoutControls !== controls) {
                     return;
                 }
-                this.mainNavigationControls = null;
+                this.flyoutControls = null;
                 onClose();
                 this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
-            this.mainNavigationControls = controls;
+            this.flyoutControls = controls;
             this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
-        closeMainNavigationFlyout: function () {
-            const controls = this.mainNavigationControls;
-            this.mainNavigationControls = null;
+        closeFlyout: function () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
             controls?.close();
             if (controls) {
                 this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
@@ -195,8 +195,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
                 </FlyoutPadding>
             );
         },
-        updateMainNavigationFlyout: function () {
-            this.mainNavigationControls?.update(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
+        updateFlyout: function () {
+            this.flyoutControls?.update(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
         },
         /**
          * @method getTitle

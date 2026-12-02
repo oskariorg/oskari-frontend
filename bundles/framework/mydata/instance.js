@@ -36,7 +36,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         this.sandbox = null;
         this.started = false;
         this.viewService = null;
-        this.mainNavigationControls = null;
+        this.flyoutControls = null;
         this.mainNavigationService = null;
         this.menuItem = null;
         this.myDataView = null;
@@ -129,7 +129,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             }
 
             // Let's extend UI
-            this.startMainNavigation();
+            this.registerMenuItem();
 
             // draw ui
             me.createUi();
@@ -182,7 +182,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
                 }
             }
 
-            const result = this.stopMainNavigation();
+            const result = this.unregisterMenuItem();
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
@@ -192,18 +192,18 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             this.sandbox.unregister(this);
             this.started = false;
         },
-        startMainNavigation: function () {
+        registerMenuItem: function () {
             this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
             if (!this.mainNavigationService) {
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
                 return;
             }
-            this.myDataView = new MyDataView(this, () => this.updateMainNavigationFlyout());
+            this.myDataView = new MyDataView(this, () => this.updateFlyout());
             this.myDataView.start();
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        stopMainNavigation: function () {
+        unregisterMenuItem: function () {
             if (!this.mainNavigationService) {
                 return MenuItemActivationResult.OK;
             }
@@ -211,7 +211,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeMainNavigationFlyout();
+            this.closeFlyout();
             this.myDataView.stop();
             this.myDataView = null;
             this.menuItem = null;
@@ -231,41 +231,41 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                         return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
                     }
-                    this.closeMainNavigationFlyout();
+                    this.closeFlyout();
                     return MenuItemActivationResult.OK;
                 }
             });
             return menuItem;
         },
-        showMainNavigationFlyout: function (onClose) {
-            if (this.mainNavigationControls) {
+        openFlyout: function (onClose) {
+            if (this.flyoutControls) {
                 return true;
             }
             const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.mainNavigationControls !== controls) {
+                if (this.flyoutControls !== controls) {
                     return;
                 }
-                this.mainNavigationControls = null;
+                this.flyoutControls = null;
                 onClose();
                 this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
-            this.mainNavigationControls = controls;
+            this.flyoutControls = controls;
             this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
             return true;
         },
-        closeMainNavigationFlyout: function () {
-            const controls = this.mainNavigationControls;
-            this.mainNavigationControls = null;
+        closeFlyout: function () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
             try {
                 controls?.close();
             } catch (error) {
-                this.mainNavigationControls = controls;
+                this.flyoutControls = controls;
                 throw error;
             }
             if (controls) {
@@ -276,18 +276,18 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         getPaddedFlyoutContent: function () {
             return <FlyoutPadding>{this.myDataView.getContent()}</FlyoutPadding>;
         },
-        updateMainNavigationFlyout: function () {
-            this.mainNavigationControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+        updateFlyout: function () {
+            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
         },
         /** Opens the personal data flyout in the configured navigation. */
-        openFlyout: function () {
+        activateMenuItem: function () {
             const service = this.getMainNavigationService();
             if (!service) {
                 return;
             }
             return service.setActive(this.menuItem.getMenuItemId(), true);
         },
-        closeFlyout: function () {
+        deactivateMenuItem: function () {
             const service = this.getMainNavigationService();
             if (!service) {
                 return;
@@ -321,7 +321,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             if (!this.myDataView) {
                 return;
             }
-            this.openFlyout();
+            this.activateMenuItem();
             this.myDataView.selectAccountTab();
         },
         /**
@@ -333,10 +333,10 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         __guidedTourDelegateTemplate: {
             priority: 40,
             show: function () {
-                this.openFlyout();
+                this.activateMenuItem();
             },
             hide: function () {
-                this.closeFlyout();
+                this.deactivateMenuItem();
             },
             getTitle: function () {
                 return Oskari.getMsg(this.getName(), 'guidedTour.title');
@@ -349,12 +349,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
                 return [
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.openLink'),
-                        onClick: () => me.openFlyout(),
+                        onClick: () => me.activateMenuItem(),
                         visible: false
                     },
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.closeLink'),
-                        onClick: () => me.closeFlyout(),
+                        onClick: () => me.deactivateMenuItem(),
                         visible: true
                     }
                 ];

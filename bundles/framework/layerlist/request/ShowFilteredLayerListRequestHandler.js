@@ -31,7 +31,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.request.ShowFilteredLa
             }
 
             if (request.getOpenLayerList() && request.getOpenLayerList() === true) {
-                this.instance.openFlyout();
+                this.instance.activateMenuItem();
             }
         }
     }, {

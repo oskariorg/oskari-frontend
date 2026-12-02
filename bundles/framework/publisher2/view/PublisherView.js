@@ -28,7 +28,7 @@ export class PublisherView {
                 this.hasAcceptedTou = response;
                 this.loadingTou = false;
                 if (this.instance.publisherView === this) {
-                    this.instance.updateMainNavigationFlyout();
+                    this.instance.updateFlyout();
                 }
             });
         }

@@ -73,11 +73,11 @@ Oskari.clazz.define(
                 .forEach((name) => sandbox.requestHandler(name, this));
             Object.keys(this.eventHandlers)
                 .forEach((name) => sandbox.registerForEventByName(this, name));
-            this.startMainNavigation();
+            this.registerMenuItem();
             this.afterStart(sandbox);
         },
         stop: function () {
-            const result = this.stopMainNavigation();
+            const result = this.unregisterMenuItem();
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
@@ -91,7 +91,7 @@ Oskari.clazz.define(
             this.sandbox = null;
             this.started = false;
         },
-        startMainNavigation: function () {
+        registerMenuItem: function () {
             this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
             if (!this.mainNavigationService) {
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
@@ -100,7 +100,7 @@ Oskari.clazz.define(
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        stopMainNavigation: function () {
+        unregisterMenuItem: function () {
             if (!this.mainNavigationService) {
                 return MenuItemActivationResult.OK;
             }
@@ -127,13 +127,13 @@ Oskari.clazz.define(
                     if (!isActive) {
                         this.getViewHandler()?.close(SEARCH_VIEW);
                     }
-                    this.updateMainNavigationSubItems(isActive);
+                    this.updateSubItems(isActive);
                     this.mainNavigationService.notifyLegacyFlyoutState(this, isActive ? ATTACH : CLOSE);
                     return MenuItemActivationResult.OK;
                 }
             });
         },
-        updateMainNavigationSubItems: function (isActive = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId())) {
+        updateSubItems: function (isActive = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId())) {
             this.menuItem?.setSubItems(isActive
                 ? <MenuSubItems
                     activeViews={[...this.activeNavigationViews]}
@@ -148,7 +148,7 @@ Oskari.clazz.define(
             } else {
                 this.activeNavigationViews.delete(viewId);
             }
-            this.updateMainNavigationSubItems();
+            this.updateSubItems();
         },
         afterStart: function (sandbox) {
             const conf = this.getConfiguration() || {};

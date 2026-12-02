@@ -47,7 +47,7 @@ Oskari.clazz.define(
         this.disableDefault = false;
         this.safeChars = false;
         this.searchView = null;
-        this.mainNavigationControls = null;
+        this.flyoutControls = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -147,7 +147,7 @@ Oskari.clazz.define(
             sandbox.register(me);
 
             // Let's extend UI
-            this.startMainNavigation();
+            this.registerMenuItem();
 
             sandbox.registerAsStateful(this.mediator.bundleId, this);
 
@@ -197,7 +197,7 @@ Oskari.clazz.define(
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const result = this.stopMainNavigation();
+            const result = this.unregisterMenuItem();
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
@@ -207,7 +207,7 @@ Oskari.clazz.define(
             this.started = false;
         },
 
-        startMainNavigation: function () {
+        registerMenuItem: function () {
             this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
             if (!this.mainNavigationService) {
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
@@ -217,7 +217,7 @@ Oskari.clazz.define(
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        stopMainNavigation: function () {
+        unregisterMenuItem: function () {
             if (!this.mainNavigationService) {
                 return MenuItemActivationResult.OK;
             }
@@ -225,7 +225,7 @@ Oskari.clazz.define(
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeMainNavigationFlyout();
+            this.closeFlyout();
             const handler = this.searchView.handler;
             Object.keys(handler.eventHandlers)
                 .forEach((name) => this.sandbox.unregisterFromEventByName(handler, name));
@@ -247,41 +247,41 @@ Oskari.clazz.define(
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                         return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
                     }
-                    this.closeMainNavigationFlyout();
+                    this.closeFlyout();
                     return MenuItemActivationResult.OK;
                 }
             });
             return menuItem;
         },
-        showMainNavigationFlyout: function (onClose) {
-            if (this.mainNavigationControls) {
+        openFlyout: function (onClose) {
+            if (this.flyoutControls) {
                 return true;
             }
             const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.mainNavigationControls !== controls) {
+                if (this.flyoutControls !== controls) {
                     return;
                 }
-                this.mainNavigationControls = null;
+                this.flyoutControls = null;
                 onClose();
                 this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
-            this.mainNavigationControls = controls;
+            this.flyoutControls = controls;
             this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
-        closeMainNavigationFlyout: function () {
-            const controls = this.mainNavigationControls;
-            this.mainNavigationControls = null;
+        closeFlyout: function () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
             try {
                 controls?.close();
             } catch (error) {
-                this.mainNavigationControls = controls;
+                this.flyoutControls = controls;
                 throw error;
             }
             if (controls) {
@@ -291,16 +291,16 @@ Oskari.clazz.define(
         getPaddedFlyoutContent: function () {
             return <FlyoutPadding>{this.searchView.getContent()}</FlyoutPadding>;
         },
-        updateMainNavigationFlyout: function () {
-            this.mainNavigationControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+        updateFlyout: function () {
+            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
         },
-        openFlyout: function () {
+        activateMenuItem: function () {
             if (!this.mainNavigationService) {
                 return;
             }
             return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
         },
-        closeFlyout: function () {
+        deactivateMenuItem: function () {
             if (!this.mainNavigationService) {
                 return;
             }
@@ -355,10 +355,10 @@ Oskari.clazz.define(
         __guidedTourDelegateTemplate: {
             priority: 10,
             show: function () {
-                this.openFlyout();
+                this.activateMenuItem();
             },
             hide: function () {
-                this.closeFlyout();
+                this.deactivateMenuItem();
             },
             getTitle: function () {
                 return Oskari.getMsg(this.getName(), 'guidedTour.title');
@@ -371,12 +371,12 @@ Oskari.clazz.define(
                 return [
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.openLink'),
-                        onClick: () => me.openFlyout(),
+                        onClick: () => me.activateMenuItem(),
                         visible: false
                     },
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.closeLink'),
-                        onClick: () => me.closeFlyout(),
+                        onClick: () => me.deactivateMenuItem(),
                         visible: true
                     }
                 ];

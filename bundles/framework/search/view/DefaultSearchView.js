@@ -50,7 +50,7 @@ Oskari.clazz.define(
         this.loc = Oskari.getMsg.bind(null, this.instance.getName());
     }, {
         __refresh: function () {
-            this.instance.updateMainNavigationFlyout();
+            this.instance.updateFlyout();
         },
         getContent: function () {
             if (!this.tabs.length) {
@@ -225,7 +225,7 @@ Oskari.clazz.define(
 
             sandbox.request(this.instance.getName(), request);
             if (Oskari.util.isMobile()) {
-                this.instance.closeFlyout();
+                this.instance.deactivateMenuItem();
             }
         },
 

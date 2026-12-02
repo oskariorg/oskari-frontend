@@ -35,7 +35,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
         this.selectedLayerData = {};
         this.view = new LayerAnalyticsView(this, () => this.updateUI());
         this.mapLayerService = Oskari.getSandbox().getService('Oskari.mapframework.service.MapLayerService');
-        this.mainNavigationControls = null;
+        this.flyoutControls = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -92,19 +92,19 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             this.sandbox.register(me);
 
             // Let's extend UI
-            this.startMainNavigation();
+            this.registerMenuItem();
         },
         /**
          * @method stop
          * Removes the menu item.
          */
         stop () {
-            const result = this.stopMainNavigation();
+            const result = this.unregisterMenuItem();
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
         },
-        startMainNavigation () {
+        registerMenuItem () {
             this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
             if (!this.mainNavigationService) {
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
@@ -113,7 +113,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        stopMainNavigation () {
+        unregisterMenuItem () {
             if (!this.mainNavigationService) {
                 return MenuItemActivationResult.OK;
             }
@@ -121,7 +121,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeMainNavigationFlyout();
+            this.closeFlyout();
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
@@ -136,41 +136,41 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                         if (!opened) {
                             return MenuItemActivationResult.FAILED;
                         }
                         this.produceAnalyticsListData();
                         return MenuItemActivationResult.OK;
                     }
-                    this.closeMainNavigationFlyout();
+                    this.closeFlyout();
                     return MenuItemActivationResult.OK;
                 }
             });
             return menuItem;
         },
-        showMainNavigationFlyout (onClose) {
-            if (this.mainNavigationControls) {
+        openFlyout (onClose) {
+            if (this.flyoutControls) {
                 return true;
             }
             const controls = showFlyout(this.getLocalization('flyout').title, this.getPaddedFlyoutContent(), () => {
-                if (this.mainNavigationControls !== controls) {
+                if (this.flyoutControls !== controls) {
                     return;
                 }
-                this.mainNavigationControls = null;
+                this.flyoutControls = null;
                 onClose();
                 this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
             }, { id: FLYOUT_ID });
             if (!controls) {
                 return false;
             }
-            this.mainNavigationControls = controls;
+            this.flyoutControls = controls;
             this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
             return true;
         },
-        closeMainNavigationFlyout () {
-            const controls = this.mainNavigationControls;
-            this.mainNavigationControls = null;
+        closeFlyout () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
             controls?.close();
             if (controls) {
                 this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
@@ -183,14 +183,14 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
                 </FlyoutPadding>
             );
         },
-        updateMainNavigationFlyout () {
-            this.mainNavigationControls?.update(this.getLocalization('flyout').title, this.getPaddedFlyoutContent());
+        updateFlyout () {
+            this.flyoutControls?.update(this.getLocalization('flyout').title, this.getPaddedFlyoutContent());
         },
         /**
          * Updates the UI in the mainnavigation flyout
          */
         updateUI () {
-            this.updateMainNavigationFlyout();
+            this.updateFlyout();
         },
         getSelectedLayerId () {
             return this.view.getSelectedLayerId();

@@ -66,11 +66,11 @@ export class UserGuideBundleInstance extends DefaultExtension {
         if (conf.stateful === true) {
             sandbox.registerAsStateful(this.mediator.bundleId, this);
         }
-        this.startMainNavigation();
+        this.registerMenuItem();
         this.afterStart(sandbox);
     }
 
-    startMainNavigation () {
+    registerMenuItem () {
         this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
         if (!this.mainNavigationService) {
             Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
@@ -80,7 +80,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.mainNavigationService.addMenuItem(this.menuItem);
     }
 
-    stopMainNavigation () {
+    unregisterMenuItem () {
         if (!this.mainNavigationService) {
             return MenuItemActivationResult.OK;
         }
@@ -88,7 +88,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
         if (result !== MenuItemActivationResult.OK) {
             return result;
         }
-        this.closeMainNavigationFlyout();
+        this.closeFlyout();
         this.menuItem = null;
         this.mainNavigationService = null;
         return result;
@@ -112,13 +112,13 @@ export class UserGuideBundleInstance extends DefaultExtension {
             onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive, { switching = false } = {}) => {
                 if (isActive) {
-                    this.showMainNavigationFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                    this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
                     return MenuItemActivationResult.OK;
                 }
                 if (switching && this.mainNavigationService?.isMenuItemActive(menuItem.getMenuItemId())) {
                     return MenuItemActivationResult.KEEP_OPEN;
                 }
-                this.closeMainNavigationFlyout();
+                this.closeFlyout();
                 return MenuItemActivationResult.OK;
             }
         });
@@ -136,7 +136,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
         );
     }
 
-    showMainNavigationFlyout (onClose) {
+    openFlyout (onClose) {
         if (this.flyoutControls) {
             return;
         }
@@ -153,7 +153,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
     }
 
-    closeMainNavigationFlyout () {
+    closeFlyout () {
         const controls = this.flyoutControls;
         this.flyoutControls = null;
         controls?.close();
@@ -162,14 +162,14 @@ export class UserGuideBundleInstance extends DefaultExtension {
         }
     }
 
-    openFlyout () {
+    activateMenuItem () {
         if (!this.mainNavigationService) {
             return;
         }
         return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
     }
 
-    closeFlyout () {
+    deactivateMenuItem () {
         if (!this.mainNavigationService) {
             return;
         }
@@ -181,17 +181,17 @@ export class UserGuideBundleInstance extends DefaultExtension {
     }
 
     scheduleCloseUserGuide () {
-        this.closeFlyout();
+        this.deactivateMenuItem();
     }
 
     scheduleShowUserGuide () {
-        this.openFlyout();
+        this.activateMenuItem();
     }
 
     stop () {
         const sandbox = this.sandbox;
-        this.closeFlyout();
-        const result = this.stopMainNavigation();
+        this.deactivateMenuItem();
+        const result = this.unregisterMenuItem();
         if (result !== MenuItemActivationResult.OK) {
             return result;
         }
