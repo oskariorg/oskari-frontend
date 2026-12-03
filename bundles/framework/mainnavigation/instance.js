@@ -12,7 +12,6 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
         super();
         this.containerId = 'mainnavigation';
         this.containerClass = 'oskari-mainnavigation-container';
-        this.mockContent = '<div><h3>Navigationbar</h1></div>';
         this.container = null;
         this.mainNavigationService = null;
         this.onMenuItemActiveChange = (id, isActive) => this.mainNavigationService.setActive(id, isActive);
@@ -45,7 +44,6 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
         if (!container) {
             container = document.createElement('div');
             container.id = containerId;
-            container.innerHTML = this.mockContent;
         }
 
         container.classList.add(className);
@@ -67,7 +65,7 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
             return null;
         }
         getReactRoot(container).render(<ThemeProvider>
-            <nav className={this.containerClass}>
+            <div className={this.containerClass}>
                 <ul>
                     {this.mainNavigationService.getMenuItems()
                         .sort((first, second) => {
@@ -81,7 +79,7 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
                             </li>
                         ))}
                 </ul>
-            </nav>
+            </div>
         </ThemeProvider>);
         return container;
     }
