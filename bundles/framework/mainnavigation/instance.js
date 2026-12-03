@@ -28,7 +28,7 @@ export class MainNavigationBundleIstance extends BasicBundleInstance {
     }
 
     getTargetParent () {
-        return document.querySelector(MENUBAR_CONTAINER_ID);
+        return Oskari.dom.getNavigationContainerEl(MENUBAR_CONTAINER_ID);
     }
 
     attachToExistingDom ({
