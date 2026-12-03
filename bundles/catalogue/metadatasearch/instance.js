@@ -415,7 +415,7 @@ Oskari.clazz.define(
         createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 120,
+                sortOrder: 20,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 onChange: () => this.mainNavigationService?.notifyListeners(),

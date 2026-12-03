@@ -118,7 +118,7 @@ Oskari.clazz.define(
             const title = this.loc('flyout.title');
             return new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 20,
+                sortOrder: 60,
                 name: title,
                 tooltip: title,
                 onChange: () => this.mainNavigationService?.notifyListeners(),

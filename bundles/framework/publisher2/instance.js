@@ -149,7 +149,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 60,
+                sortOrder: 50,
                 name: Oskari.getMsg(BUNDLE_KEY, MENU_ITEM_TITLE_KEY),
                 tooltip: Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY),
                 onChange: () => this.mainNavigationService?.notifyListeners(),

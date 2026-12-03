@@ -129,7 +129,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
         createMenuItem () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 80,
+                sortOrder: 120,
                 name: this.getLocalization('title'),
                 tooltip: this.getLocalization('desc'),
                 onChange: () => this.mainNavigationService?.notifyListeners(),

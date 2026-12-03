@@ -251,7 +251,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
         createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 5,
+                sortOrder: 30,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 badge: this.sandbox.findAllSelectedMapLayers().length,

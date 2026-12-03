@@ -141,7 +141,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
         createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 110,
+                sortOrder: 130,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 onChange: () => this.mainNavigationService?.notifyListeners(),

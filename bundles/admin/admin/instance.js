@@ -63,7 +63,7 @@ export class GenericAdmin extends BasicBundleInstance {
     createMenuItem () {
         const menuItem = new MenuItem({
             bundleId: this.mediator.bundleId,
-            sortOrder: 90,
+            sortOrder: 110,
             name: this.getTitle(),
             tooltip: this.getDescription(),
             onChange: () => this.mainNavigationService?.notifyListeners(),

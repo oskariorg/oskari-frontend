@@ -224,7 +224,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         createMenuItem: function () {
             const menuItem = new MenuItem({
                 bundleId: this.mediator.bundleId,
-                sortOrder: 10,
+                sortOrder: 80,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 onChange: () => this.mainNavigationService?.notifyListeners(),

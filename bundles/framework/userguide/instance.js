@@ -104,7 +104,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
     createMenuItem () {
         const menuItem = new MenuItem({
             bundleId: this.mediator.bundleId,
-            sortOrder: 30,
+            sortOrder: 70,
             name: this.getTitle(),
             tooltip: this.getDescription(),
             keepActive: true,
