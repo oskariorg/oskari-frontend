@@ -3,7 +3,7 @@ Oskari.registerLocalization(
     "lang": "en",
     "key": "userinterface.UserGuide",
     "value": {
-        "title": "Help",
+        "title": "User Guide",
         "desc": "",
         "flyout": {
             "title": "User Guide",

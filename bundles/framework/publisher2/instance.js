@@ -5,14 +5,31 @@ import { showSnippetPopup } from './view/dialog/SnippetPopup';
 import { PublisherService } from './service/PublisherService';
 import { PublisherSidebar } from './view/PublisherSidebar';
 import { hasPublishRight } from './util/util';
+import { showFlyout } from 'oskari-ui/components/window';
+import { styled } from 'styled-components';
+import { PublisherView } from './view/PublisherView';
+import { BUNDLE_KEY } from './constants';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
-import './Flyout';
 import './event/MapPublishedEvent';
 import './event/ToolEnabledChangedEvent';
 import './event/LayerToolsEditModeEvent';
 import './request/PublishMapEditorRequest';
 import './request/PublishMapEditorRequestHandler';
 import '../../mapping/mapmodule/publisher/tools';
+
+const MENU_ITEM_TITLE_KEY = 'tile.title';
+const FLYOUT_ID = BUNDLE_KEY;
+const FLYOUT_TITLE_KEY = 'flyout.title';
+const EVENT_NAMES = ['Publisher.MapPublishedEvent'];
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
+const FlyoutPadding = styled('div')`
+    margin: 0;
+    padding: 1.5em 1.5em 1.5em 1.75em;
+`;
 
 /**
  * @class Oskari.mapframework.bundle.publisher2.PublisherBundleInstance
@@ -35,12 +52,15 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         // override defaults
         const conf = this.getConfiguration();
         conf.name = 'Publisher2';
-        conf.flyoutClazz = 'Oskari.mapframework.bundle.publisher2.Flyout';
         this.defaultConf = conf;
         this.publisher = null;
         this.service = null;
         this.customTileRef = null;
         this.loc = Oskari.getMsg.bind(null, 'Publisher2');
+        this.publisherView = null;
+        this.flyoutControls = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -75,10 +95,121 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             if (!tileRef) {
                 return;
             }
-            tileRef.addEventListener('click', () => this.getSandbox().postRequestByName('userinterface.UpdateExtensionRequest', [this, 'toggle']));
-            // remove default tile
-            this.conf.tileClazz = null;
+            tileRef.addEventListener('click', () => this.toggleFlyout());
             this.customTileRef = tileRef;
+        },
+
+        start: function () {
+            const conf = this.getConfiguration();
+            const sandbox = Oskari.getSandbox(conf.sandbox || 'sandbox');
+            this.sandbox = sandbox;
+            sandbox.register(this);
+            if (conf.stateful === true) {
+                sandbox.registerAsStateful(this.mediator.bundleId, this);
+            }
+            EVENT_NAMES.forEach((eventName) => this.sandbox.registerForEventByName(this, eventName));
+            this.registerMenuItem();
+            this.afterStart(sandbox);
+        },
+        stop: function () {
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            EVENT_NAMES.forEach((eventName) => this.sandbox.unregisterFromEventByName(this, eventName));
+            this.sandbox.unregisterStateful(this.mediator.bundleId);
+            this.sandbox.unregister(this);
+            this.sandbox = null;
+            this.started = false;
+        },
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.publisherView = new PublisherView(this);
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeFlyout();
+            this.publisherView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
+            const menuItem = new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 50,
+                name: Oskari.getMsg(BUNDLE_KEY, MENU_ITEM_TITLE_KEY),
+                tooltip: Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY),
+                onChange: () => this.mainNavigationService?.notifyListeners(),
+                onClose: (id) => this.mainNavigationService?.setActive(id, false),
+                setActive: (isActive) => {
+                    if (isActive) {
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
+                    }
+                    this.closeFlyout();
+                    return MenuItemActivationResult.OK;
+                }
+            });
+            return menuItem;
+        },
+        openFlyout: function (onClose) {
+            if (this.flyoutControls) {
+                return true;
+            }
+            const controls = showFlyout(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
+                if (this.flyoutControls !== controls) {
+                    return;
+                }
+                this.flyoutControls = null;
+                onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }, { id: FLYOUT_ID });
+            if (!controls) {
+                return false;
+            }
+            this.flyoutControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
+            return true;
+        },
+        closeFlyout: function () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
+            controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }
+        },
+        getPaddedFlyoutContent: function () {
+            return (
+                <FlyoutPadding>
+                    {this.publisherView.getContent()}
+                </FlyoutPadding>
+            );
+        },
+        updateFlyout: function () {
+            if (this.flyoutControls) {
+                this.flyoutControls.update(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
+            }
+        },
+        toggleFlyout: function (show) {
+            if (!this.mainNavigationService) {
+                return;
+            }
+            const isActive = show === undefined ? !this.mainNavigationService.isMenuItemActive(this.menuItem.getMenuItemId()) : show;
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), isActive);
         },
 
         /**
@@ -249,7 +380,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 this.getService().setPublishModeImpl(false);
             }
             this.toggleClasses(blnEnabled);
-            this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [this, 'close']);
+            this.toggleFlyout(false);
         },
 
         // own function for editing classes because it looks little hacky
@@ -338,10 +469,10 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         __guidedTourDelegateTemplate: {
             priority: 50,
             show: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', 'Publisher2']);
+                this.toggleFlyout(true);
             },
             hide: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', 'Publisher2']);
+                this.toggleFlyout(false);
             },
             getTitle: function () {
                 return this.loc('guidedTour.title');
@@ -354,12 +485,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 return [
                     {
                         title: this.loc('guidedTour.openLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', 'Publisher2']),
+                        onClick: () => me.toggleFlyout(true),
                         visible: false
                     },
                     {
                         title: this.loc('guidedTour.closeLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', 'Publisher2']),
+                        onClick: () => me.toggleFlyout(false),
                         visible: true
                     }
                 ];

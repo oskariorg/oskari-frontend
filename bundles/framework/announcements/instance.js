@@ -1,9 +1,24 @@
 import './service/AnnouncementsService';
-import './Flyout';
 import './plugin//AnnouncementsPlugin';
+import React from 'react';
+import { showFlyout } from 'oskari-ui/components/window';
+import { styled } from 'styled-components';
 import { AnnouncementsHandler, showAnnouncementsPopup, showAnnouncementsBanner, showBannerDescriptionPopup } from './view/';
+import { AnnouncementsView } from './view/AnnouncementsView';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
-const NOT_DISPLAYED = 'display-none';
+const FLYOUT_ID = 'Announcements';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
+const HIDDEN_MENU_ITEM_STYLE = {
+    display: 'none'
+};
+const FlyoutPadding = styled('div')`
+    margin: 0;
+    padding: 1.5em 1.5em 1.5em 1.75em;
+`;
 /**
  * @class Oskari.framework.bundle.announcements.AnnouncementsBundleInstance
  *
@@ -20,16 +35,30 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
     function () {
         const conf = this.getConfiguration();
         conf.name = 'announcements';
-        conf.flyoutClazz = 'Oskari.framework.bundle.announcements.Flyout';
         this.service = null;
         this.handler = null;
         this.popupControls = null;
         this.bannerControls = null;
         this.descriptionPopupControls = null;
+        this.announcementsView = null;
+        this.flyoutControls = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         __name: 'announcements',
         getName: function () {
             return this.__name;
+        },
+        start: function () {
+            const conf = this.getConfiguration();
+            const sandbox = Oskari.getSandbox(conf.sandbox || 'sandbox');
+            this.sandbox = sandbox;
+            sandbox.register(this);
+            if (conf.stateful === true) {
+                sandbox.registerAsStateful(this.mediator.bundleId, this);
+            }
+            this.registerMenuItem();
+            this.afterStart(sandbox);
         },
         afterStart: function () {
             const me = this;
@@ -43,14 +72,11 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 const plugin = Oskari.clazz.create('Oskari.framework.announcements.plugin.AnnouncementsPlugin', me.conf.plugin.config);
                 mapModule.registerPlugin(plugin);
                 mapModule.startPlugin(plugin);
-            } else {
-                const flyout = me.plugins['Oskari.userinterface.Flyout'];
+            } else if (this.mainNavigationService) {
                 // It looks like plugin (embedded map) handles announcements differently so render popups only if flyout is present
-                if (flyout) {
-                    this.handler = new AnnouncementsHandler(this.service);
-                    this.handler.addStateListener(state => this.stateChanged(state));
-                    flyout.initHandler(this.handler);
-                }
+                this.handler = new AnnouncementsHandler(this.service);
+                this.handler.addStateListener(state => this.stateChanged(state));
+                this.handler.addStateListener(() => this.updateFlyout());
             }
 
             // RPC function to get announcements
@@ -75,7 +101,99 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
             const isMobile = Oskari.util.isMobile();
             // mobile mode and no active announcements
             const shouldHide = isMobile && !(state?.active?.length);
-            this.getTile()?.container?.toggleClass(NOT_DISPLAYED, shouldHide);
+            this.setMenuItemVisibility(shouldHide);
+        },
+        setMenuItemVisibility: function (shouldHide) {
+            const menuItem = this.menuItem;
+            const style = shouldHide ? HIDDEN_MENU_ITEM_STYLE : undefined;
+            if (!menuItem || menuItem.options.style === style) {
+                return;
+            }
+            menuItem.update({
+                ...menuItem.options,
+                style
+            });
+            menuItem.onChange?.();
+        },
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.announcementsView = new AnnouncementsView(this);
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.closeFlyout();
+            this.announcementsView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
+            const menuItem = new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 90,
+                name: this.getTitle(),
+                tooltip: this.getDescription(),
+                onChange: () => this.mainNavigationService?.notifyListeners(),
+                onClose: (id) => this.mainNavigationService?.setActive(id, false),
+                setActive: (isActive) => {
+                    if (isActive) {
+                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
+                    }
+                    this.closeFlyout();
+                    return MenuItemActivationResult.OK;
+                }
+            });
+            return menuItem;
+        },
+        openFlyout: function (onClose) {
+            if (this.flyoutControls) {
+                return true;
+            }
+            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
+                if (this.flyoutControls !== controls) {
+                    return;
+                }
+                this.flyoutControls = null;
+                onClose();
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }, { id: FLYOUT_ID });
+            if (!controls) {
+                return false;
+            }
+            this.flyoutControls = controls;
+            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
+            return true;
+        },
+        closeFlyout: function () {
+            const controls = this.flyoutControls;
+            this.flyoutControls = null;
+            controls?.close();
+            if (controls) {
+                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+            }
+        },
+        getPaddedFlyoutContent: function () {
+            return (
+                <FlyoutPadding>
+                    {this.announcementsView.getContent(this.handler?.getState())}
+                </FlyoutPadding>
+            );
+        },
+        updateFlyout: function () {
+            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
         },
         renderPopup: function (state) {
             if (!state.popupAnnouncements || !state.popupAnnouncements.length) {
@@ -142,6 +260,7 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
          * implements BundleInstance protocol update method - does nothing atm
          */
         stop: function () {
+            return this.unregisterMenuItem();
         },
         onEvent: function (event) {
             const handler = this.eventHandlers[event.getName()];

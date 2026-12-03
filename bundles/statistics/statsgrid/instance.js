@@ -1,3 +1,4 @@
+import React from 'react';
 import { MyIndicatorsHandler } from './handler/MyIndicatorsHandler';
 import { ViewHandler } from './handler/ViewHandler';
 import { SearchHandler } from './handler/SearchHandler';
@@ -7,8 +8,10 @@ import { MyIndicatorsTab } from './MyIndicatorsTab';
 import { initConfig, getDatasources } from './helper/ConfigHelper';
 import { getDataProviderKey } from './helper/StatisticsHelper';
 import { LAYER_ID, DATA_PROVIDER } from './constants';
+import { MenuSubItems } from './MenuSubItems';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
-import './Tile.js';
 import './components/SeriesControl.js';
 import './components/RegionsetViewer.js';
 import './plugin/TogglePlugin.js';
@@ -23,6 +26,12 @@ import './publisher/DiagramTool.js';
 import './publisher/SeriesToggleTool.js';
 import './publisher/StatisticsTool.js';
 import './publisher/StatsgridPanel.js';
+
+const DEFAULT_SANDBOX = 'sandbox';
+const SEARCH_VIEW = 'search';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 
 /**
  * @class Oskari.statistics.statsgrid.StatsGridBundleInstance
@@ -39,9 +48,8 @@ Oskari.clazz.define(
         // these will be used for this.conf if nothing else is specified (handled by DefaultExtension)
         this.defaultConf = {
             name: 'StatsGrid',
-            sandbox: 'sandbox',
-            stateful: true,
-            tileClazz: 'Oskari.statistics.statsgrid.Tile'
+            sandbox: DEFAULT_SANDBOX,
+            stateful: true
         };
         this.loc = Oskari.getMsg.bind(null, 'StatsGrid');
         this.log = Oskari.log('Oskari.statistics.statsgrid.StatsGridBundleInstance');
@@ -49,7 +57,99 @@ Oskari.clazz.define(
         this.stateHandler = null;
         this.searchHandler = null;
         this.regionsetViewer = null;
+        this.activeNavigationViews = new Set();
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
+        start: function () {
+            const conf = this.getConfiguration();
+            const sandbox = Oskari.getSandbox(conf?.sandbox || DEFAULT_SANDBOX);
+            this.sandbox = sandbox;
+            sandbox.register(this);
+            if (conf?.stateful === true) {
+                sandbox.registerAsStateful(this.mediator.bundleId, this);
+            }
+            Object.keys(this.requestHandlers)
+                .forEach((name) => sandbox.requestHandler(name, this));
+            Object.keys(this.eventHandlers)
+                .forEach((name) => sandbox.registerForEventByName(this, name));
+            this.registerMenuItem();
+            this.afterStart(sandbox);
+        },
+        stop: function () {
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            const sandbox = this.getSandbox();
+            Object.keys(this.eventHandlers)
+                .forEach((name) => sandbox.unregisterFromEventByName(this, name));
+            Object.keys(this.requestHandlers)
+                .forEach((name) => sandbox.removeRequestHandler(name, this));
+            sandbox.unregisterStateful(this.mediator.bundleId);
+            sandbox.unregister(this);
+            this.sandbox = null;
+            this.started = false;
+        },
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
+        },
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.getViewHandler()?.closeAll();
+            this.activeNavigationViews.clear();
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
+        },
+        createMenuItem: function () {
+            const title = this.loc('flyout.title');
+            return new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 60,
+                name: title,
+                tooltip: title,
+                onChange: () => this.mainNavigationService?.notifyListeners(),
+                onClose: (id) => this.mainNavigationService?.setActive(id, false),
+                setActive: (isActive) => {
+                    if (!isActive) {
+                        this.getViewHandler()?.close(SEARCH_VIEW);
+                    }
+                    this.updateSubItems(isActive);
+                    this.mainNavigationService.notifyLegacyFlyoutState(this, isActive ? ATTACH : CLOSE);
+                    return MenuItemActivationResult.OK;
+                }
+            });
+        },
+        updateSubItems: function (isActive = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId())) {
+            this.menuItem?.setSubItems(isActive
+                ? <MenuSubItems
+                    activeViews={[...this.activeNavigationViews]}
+                    onToggle={id => this.getViewHandler().toggle(id)}
+                    loc={this.loc}
+                />
+                : null);
+        },
+        setNavigationViewActive: function (viewId, isOpen) {
+            if (isOpen) {
+                this.activeNavigationViews.add(viewId);
+            } else {
+                this.activeNavigationViews.delete(viewId);
+            }
+            this.updateSubItems();
+        },
         afterStart: function (sandbox) {
             const conf = this.getConfiguration() || {};
             initConfig(conf);
@@ -169,18 +269,10 @@ Oskari.clazz.define(
         },
         eventHandlers: {
             'UIChangeEvent': function (evt) {
-                this.getSandbox().postRequestByName('userinterface.UpdateExtensionRequest', [this, 'close']);
-            },
-            'userinterface.ExtensionUpdatedEvent': function (event) {
-                // Not handle other extension update events
-                if (event.getExtension().getName() !== this.getName()) {
+                if (!this.mainNavigationService) {
                     return;
                 }
-                if (event.getViewState() === 'close') {
-                    this.getTile().hideExtensions();
-                } else {
-                    this.getTile().showExtensions();
-                }
+                this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
             },
             'AfterMapLayerRemoveEvent': function (event) {
                 if (event.getMapLayer().getId() !== LAYER_ID) {
@@ -201,7 +293,8 @@ Oskari.clazz.define(
                     return;
                 }
                 this.getViewHandler().updateLayer('onMap', true);
-                if (!this.getTile().isAttached() && this.stateHandler.getState().indicators.length < 1) {
+                const isAttached = this.mainNavigationService?.isMenuItemActive(this.menuItem?.getMenuItemId());
+                if (!isAttached && this.stateHandler.getState().indicators.length < 1) {
                     // layer has added from layerlist and doesn't have indicators
                     this.showSearchFlyout();
                 }
@@ -234,8 +327,10 @@ Oskari.clazz.define(
             }
         },
         showSearchFlyout: function () {
-            this.getViewHandler()?.show('search');
-            this.getSandbox().postRequestByName('userinterface.UpdateExtensionRequest', [this, 'attach']);
+            if (this.mainNavigationService) {
+                this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
+            }
+            this.getViewHandler()?.show(SEARCH_VIEW);
         },
 
         __addTool: function () {

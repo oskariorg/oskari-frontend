@@ -2,9 +2,14 @@
 import { Message } from 'oskari-ui';
 import { UserGuideHandler } from './handler/UserGuideHandler';
 import { showUserGuideFlyout } from './view/UserGuideFlyout';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 import './request/ShowUserGuideRequest';
 
 const EXTENSION_NAME = 'userinterface.UserGuide';
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const ATTACH = 'attach';
+const CLOSE = 'close';
 const DefaultExtension = Oskari.clazz.get('Oskari.userinterface.extension.DefaultExtension');
 
 export class UserGuideBundleInstance extends DefaultExtension {
@@ -13,34 +18,20 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.flyoutControls = null;
         this.contentLoaded = false;
         this.handler = new UserGuideHandler();
+        this.mainNavigationService = null;
+        this.menuItem = null;
 
         const conf = this.getConfiguration();
         conf.name = EXTENSION_NAME;
-        // prevent the default flyout from opening (use built-in react-flyout instead)
-        conf.flyoutClazz = null;
         this.defaultConf = conf;
-
-        this.eventHandlers = {
-            'userinterface.ExtensionUpdatedEvent': (event) => {
-                if (event.getExtension().getName() !== this.getName()) {
-                    return;
-                }
-                const isOpen = event.getViewState() !== 'close';
-                if (isOpen) {
-                    this.openFlyout();
-                } else {
-                    this.closeFlyout();
-                }
-            }
-        };
 
         this.guidedTourDelegateTemplate = {
             priority: 70,
             show: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', EXTENSION_NAME]);
+                this.scheduleShowUserGuide();
             },
             hide: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', EXTENSION_NAME]);
+                this.scheduleCloseUserGuide();
             },
             getTitle: function () {
                 return Oskari.getMsg(this.getName(), 'guidedTour.title');
@@ -54,17 +45,53 @@ export class UserGuideBundleInstance extends DefaultExtension {
                 return [
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.openLink'),
-                        onClick: () => this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', EXTENSION_NAME]),
+                        onClick: () => this.scheduleShowUserGuide(),
                         visible: false
                     },
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.closeLink'),
-                        onClick: () => this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', EXTENSION_NAME]),
+                        onClick: () => this.scheduleCloseUserGuide(),
                         visible: true
                     }
                 ];
             }
         };
+    }
+
+    start () {
+        const conf = this.getConfiguration();
+        const sandbox = Oskari.getSandbox(conf.sandbox || 'sandbox');
+        this.sandbox = sandbox;
+        sandbox.register(this);
+        if (conf.stateful === true) {
+            sandbox.registerAsStateful(this.mediator.bundleId, this);
+        }
+        this.registerMenuItem();
+        this.afterStart(sandbox);
+    }
+
+    registerMenuItem () {
+        this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+        if (!this.mainNavigationService) {
+            Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+            return;
+        }
+        this.menuItem = this.createMenuItem();
+        this.mainNavigationService.addMenuItem(this.menuItem);
+    }
+
+    unregisterMenuItem () {
+        if (!this.mainNavigationService) {
+            return MenuItemActivationResult.OK;
+        }
+        const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+        if (result !== MenuItemActivationResult.OK) {
+            return result;
+        }
+        this.closeFlyout();
+        this.menuItem = null;
+        this.mainNavigationService = null;
+        return result;
     }
 
     afterStart (sandbox) {
@@ -74,29 +101,79 @@ export class UserGuideBundleInstance extends DefaultExtension {
         this.registerForGuidedTour();
     }
 
-    openFlyout () {
-        if (this.flyoutControls) {
+    createMenuItem () {
+        const menuItem = new MenuItem({
+            bundleId: this.mediator.bundleId,
+            sortOrder: 70,
+            name: this.getTitle(),
+            tooltip: this.getDescription(),
+            keepActive: true,
+            onChange: () => this.mainNavigationService?.notifyListeners(),
+            onClose: (id) => this.mainNavigationService?.setActive(id, false),
+            setActive: (isActive, { switching = false } = {}) => {
+                if (isActive) {
+                    this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                    return MenuItemActivationResult.OK;
+                }
+                if (switching && this.mainNavigationService?.isMenuItemActive(menuItem.getMenuItemId())) {
+                    return MenuItemActivationResult.KEEP_OPEN;
+                }
+                this.closeFlyout();
+                return MenuItemActivationResult.OK;
+            }
+        });
+        return menuItem;
+    }
+
+    loadContent () {
+        if (this.contentLoaded) {
             return;
         }
-        if (!this.contentLoaded) {
-            this.contentLoaded = true;
-            this.handler.loadContent(
-                this.conf || {},
-                Oskari.getLocalization(this.getName()) || {}
-            );
-        }
-        this.flyoutControls = showUserGuideFlyout(
-            this.handler.getState(),
-            () => this.closeFlyout()
+        this.contentLoaded = true;
+        this.handler.loadContent(
+            this.conf || {},
+            Oskari.getLocalization(this.getName()) || {}
         );
     }
 
-    closeFlyout () {
+    openFlyout (onClose) {
         if (this.flyoutControls) {
-            this.scheduleCloseUserGuide();
-            this.flyoutControls.close();
-            this.flyoutControls = null;
+            return;
         }
+        this.loadContent();
+        const controls = showUserGuideFlyout(this.handler.getState(), () => {
+            if (this.flyoutControls !== controls) {
+                return;
+            }
+            this.flyoutControls = null;
+            onClose();
+            this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+        });
+        this.flyoutControls = controls;
+        this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
+    }
+
+    closeFlyout () {
+        const controls = this.flyoutControls;
+        this.flyoutControls = null;
+        controls?.close();
+        if (controls) {
+            this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
+        }
+    }
+
+    activateMenuItem () {
+        if (!this.mainNavigationService) {
+            return;
+        }
+        return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
+    }
+
+    deactivateMenuItem () {
+        if (!this.mainNavigationService) {
+            return;
+        }
+        return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
     }
 
     onStateUpdate (state) {
@@ -104,20 +181,25 @@ export class UserGuideBundleInstance extends DefaultExtension {
     }
 
     scheduleCloseUserGuide () {
-        // to sync tile state with div manazer
-        this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', EXTENSION_NAME]);
+        this.deactivateMenuItem();
     }
 
     scheduleShowUserGuide () {
-        // to sync tile state with div manazer
-        this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', EXTENSION_NAME]);
+        this.activateMenuItem();
     }
 
     stop () {
         const sandbox = this.sandbox;
-        this.closeFlyout();
+        this.deactivateMenuItem();
+        const result = this.unregisterMenuItem();
+        if (result !== MenuItemActivationResult.OK) {
+            return result;
+        }
         sandbox.removeRequestHandler('userguide.ShowUserGuideRequest', null);
-        super.stop();
+        sandbox.unregisterStateful(this.mediator.bundleId);
+        sandbox.unregister(this);
+        this.sandbox = null;
+        this.started = false;
     }
 
     registerForGuidedTour () {
