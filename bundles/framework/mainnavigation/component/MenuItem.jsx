@@ -46,6 +46,7 @@ const Title = styled('span')`
     font-weight: bold;
     font-size: 0.785714em;
     text-transform: uppercase;
+    hyphens: auto;
     overflow-wrap: anywhere;
     user-select: none;
 `;
