@@ -1,17 +1,11 @@
-import React from 'react';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { AdminUsersView } from './view/AdminUsersView';
 import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FLYOUT_ID = 'AdminUsers';
 const FLYOUT_TITLE_KEY = 'flyout.title';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.mapframework.bundle.admin-users.AdminUsersBundleInstance
@@ -32,7 +26,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
         this.started = false;
         this.loc = Oskari.getMsg.bind(null, this.getName());
         this.adminUsersView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -121,6 +115,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
                 return;
             }
             this.adminUsersView = new AdminUsersView(this, () => this.updateFlyout());
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -132,69 +132,33 @@ Oskari.clazz.define('Oskari.mapframework.bundle.admin-users.AdminUsersBundleInst
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.adminUsersView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 130,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        if (!opened) {
-                            return MenuItemActivationResult.FAILED;
-                        }
-                        this.adminUsersView.fetchData();
-                        return MenuItemActivationResult.OK;
+                    if (!isActive) {
+                        return this.flyout.close();
                     }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
+                    const result = this.flyout.open(this.loc(FLYOUT_TITLE_KEY), this.adminUsersView.getContent());
+                    if (result === MenuItemActivationResult.OK) {
+                        this.adminUsersView.fetchData();
+                    }
+                    return result;
                 }
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            controls?.close();
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return (
-                <FlyoutPadding>
-                    {this.adminUsersView.getContent()}
-                </FlyoutPadding>
-            );
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.loc(FLYOUT_TITLE_KEY), this.adminUsersView.getContent());
         },
         /**
          * @method getTitle

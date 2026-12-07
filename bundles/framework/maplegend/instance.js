@@ -1,9 +1,8 @@
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { MapLegendView } from './view/MapLegendView';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 import './plugin/MapLegendPlugin';
@@ -12,12 +11,6 @@ import './resources/scss/style.scss';
 
 const FLYOUT_ID = 'MapLegend';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const ATTACH = 'attach';
-const CLOSE = 'close';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.mapframework.bundle.maplegend.MapLegendBundleInstance
@@ -41,7 +34,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
         this.plugin = null;
         this.loc = Oskari.getMsg.bind(null, this.getName());
         this.mapLegendView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -171,6 +164,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 return;
             }
             this.mapLegendView = new MapLegendView(this);
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -182,61 +181,26 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.mapLegendView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 40,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                    }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
-                }
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.mapLegendView.getContent())
+                    : this.flyout.close()
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            controls?.close();
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return <FlyoutPadding>{this.mapLegendView.getContent()}</FlyoutPadding>;
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.getTitle(), this.mapLegendView.getContent());
         },
         getPlugin: function () {
             return this.plugin;

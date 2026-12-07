@@ -1,21 +1,14 @@
 import './service/ViewService';
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { MyDataView } from './view/MyDataView';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const PROFILE_LINK_ID = 'oskari-profile-link';
-const ATTACH = 'attach';
-const CLOSE = 'close';
 const FLYOUT_ID = 'MyData';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.mapframework.bundle.mydata.MyDataBundleInstance
@@ -36,7 +29,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         this.sandbox = null;
         this.started = false;
         this.viewService = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
         this.myDataView = null;
@@ -200,6 +193,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             }
             this.myDataView = new MyDataView(this, () => this.updateFlyout());
             this.myDataView.start();
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -211,7 +210,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.myDataView.stop();
             this.myDataView = null;
             this.menuItem = null;
@@ -222,60 +222,18 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             return this.mainNavigationService;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 80,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                    }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
-                }
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.myDataView.getContent())
+                    : this.flyout.close()
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            try {
-                controls?.close();
-            } catch (error) {
-                this.flyoutControls = controls;
-                throw error;
-            }
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }
-        },
-        // Divmanazer supplies its own padding; the modern window needs a wrapper.
-        getPaddedFlyoutContent: function () {
-            return <FlyoutPadding>{this.myDataView.getContent()}</FlyoutPadding>;
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.getTitle(), this.myDataView.getContent());
         },
         /** Opens the personal data flyout in the configured navigation. */
         activateMenuItem: function () {

@@ -1,23 +1,17 @@
-import React from 'react';
-import { styled } from 'styled-components';
-import { showFlyout } from 'oskari-ui/components/window';
 import { BasicBundleInstance } from 'oskari-ui/BasicBundleInstance';
 import { ADD_TAB_NAME } from './request/AddTabRequest.js';
 import { AdminView } from './view/AdminView.js';
 import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const BUNDLE_NAME = 'GenericAdmin';
 const FLYOUT_ID = 'GenericAdmin';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 export class GenericAdmin extends BasicBundleInstance {
     constructor () {
         super(BUNDLE_NAME);
-        this.flyoutControls = null;
+        this.flyout = null;
         this.adminView = null;
         this.mainNavigationService = null;
         this.menuItem = null;
@@ -41,6 +35,12 @@ export class GenericAdmin extends BasicBundleInstance {
             return;
         }
         this.adminView = new AdminView();
+        this.flyout = new MenuItemFlyout({
+            extension: this,
+            service: this.mainNavigationService,
+            id: FLYOUT_ID,
+            onClose: () => this.menuItem?.onClose?.()
+        });
         this.menuItem = this.createMenuItem();
         this.mainNavigationService.addMenuItem(this.menuItem);
     }
@@ -53,7 +53,8 @@ export class GenericAdmin extends BasicBundleInstance {
         if (result !== MenuItemActivationResult.OK) {
             return result;
         }
-        this.closeFlyout();
+        this.flyout.close();
+        this.flyout = null;
         this.adminView = null;
         this.menuItem = null;
         this.mainNavigationService = null;
@@ -61,62 +62,19 @@ export class GenericAdmin extends BasicBundleInstance {
     }
 
     createMenuItem () {
-        const menuItem = new MenuItem({
+        return new MenuItem({
             bundleId: this.mediator.bundleId,
             sortOrder: 110,
             name: this.getTitle(),
             tooltip: this.getDescription(),
-            setActive: (isActive) => {
-                if (isActive) {
-                    const opened = this.openFlyout(() => menuItem.onClose?.());
-                    return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                }
-                this.closeFlyout();
-                return MenuItemActivationResult.OK;
-            }
+            setActive: (isActive) => isActive
+                ? this.flyout.open(this.getTitle(), this.adminView.getContent())
+                : this.flyout.close()
         });
-        return menuItem;
-    }
-
-    openFlyout (onClose) {
-        if (this.flyoutControls) {
-            return true;
-        }
-        const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-            if (this.flyoutControls !== controls) {
-                return;
-            }
-            this.flyoutControls = null;
-            onClose();
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-        }, { id: FLYOUT_ID });
-        if (!controls) {
-            return false;
-        }
-        this.flyoutControls = controls;
-        this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-        return true;
-    }
-
-    closeFlyout () {
-        const controls = this.flyoutControls;
-        this.flyoutControls = null;
-        controls?.close();
-        if (controls) {
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-        }
-    }
-
-    getPaddedFlyoutContent () {
-        return (
-            <FlyoutPadding>
-                {this.adminView.getContent()}
-            </FlyoutPadding>
-        );
     }
 
     updateFlyout () {
-        this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+        this.flyout?.update(this.getTitle(), this.adminView.getContent());
     }
 
     addTab (item) {

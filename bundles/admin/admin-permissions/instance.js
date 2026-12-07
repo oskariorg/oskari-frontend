@@ -1,17 +1,11 @@
-import React from 'react';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { AdminPermissionsView } from './view/AdminPermissionsView';
 import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FLYOUT_ID = 'AdminPermissions';
 const FLYOUT_TITLE_KEY = 'flyout.title';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.admin.bundle.admin-layerrights.AdminLayerRightsBundleInstance
@@ -33,7 +27,7 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
         this.started = false;
         this.loc = Oskari.getMsg.bind(null, this.getName());
         this.adminPermissionsView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -124,6 +118,12 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
                 return;
             }
             this.adminPermissionsView = new AdminPermissionsView(this, () => this.updateFlyout());
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -135,68 +135,30 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.adminPermissionsView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 100,
                 name: this.getTitle(),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
+                        return this.flyout.open(this.loc(FLYOUT_TITLE_KEY), this.adminPermissionsView.getContent());
                     }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
+                    const result = this.flyout.close();
+                    this.adminPermissionsView.reset();
+                    return result;
                 }
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                this.adminPermissionsView.reset();
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }, {
-                id: FLYOUT_ID
-            });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            controls?.close();
-            if (controls) {
-                this.adminPermissionsView.reset();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return (
-                <FlyoutPadding>
-                    {this.adminPermissionsView.getContent()}
-                </FlyoutPadding>
-            );
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.loc(FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.loc(FLYOUT_TITLE_KEY), this.adminPermissionsView.getContent());
         },
 
         /**

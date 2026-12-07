@@ -5,11 +5,10 @@ import { showSnippetPopup } from './view/dialog/SnippetPopup';
 import { PublisherService } from './service/PublisherService';
 import { PublisherSidebar } from './view/PublisherSidebar';
 import { hasPublishRight } from './util/util';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { PublisherView } from './view/PublisherView';
 import { BUNDLE_KEY } from './constants';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 import './event/MapPublishedEvent';
@@ -24,12 +23,6 @@ const FLYOUT_ID = BUNDLE_KEY;
 const FLYOUT_TITLE_KEY = 'flyout.title';
 const EVENT_NAMES = ['Publisher.MapPublishedEvent'];
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const ATTACH = 'attach';
-const CLOSE = 'close';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.mapframework.bundle.publisher2.PublisherBundleInstance
@@ -58,7 +51,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
         this.customTileRef = null;
         this.loc = Oskari.getMsg.bind(null, 'Publisher2');
         this.publisherView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -129,6 +122,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 return;
             }
             this.publisherView = new PublisherView(this);
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -140,67 +139,26 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.publisherView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 50,
                 name: Oskari.getMsg(BUNDLE_KEY, MENU_ITEM_TITLE_KEY),
                 tooltip: Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY),
-                setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                    }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
-                }
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.publisherView.getContent())
+                    : this.flyout.close()
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, ATTACH);
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            controls?.close();
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, CLOSE);
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return (
-                <FlyoutPadding>
-                    {this.publisherView.getContent()}
-                </FlyoutPadding>
-            );
         },
         updateFlyout: function () {
-            if (this.flyoutControls) {
-                this.flyoutControls.update(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.getPaddedFlyoutContent());
-            }
+            this.flyout?.update(Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY), this.publisherView.getContent());
         },
         toggleFlyout: function (show) {
             if (!this.mainNavigationService) {

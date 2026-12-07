@@ -7,18 +7,14 @@ import './publisher/MetadataSearchTool';
 import './request/MetadataSearchRequest';
 import './request/MetadataSearchRequestHandler';
 import './event/MetadataSearchResultEvent';
-import { getReactRoot, showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
+import { getReactRoot } from 'oskari-ui/components/window';
 import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const SEARCH_EXTENSION_NAME = 'Search';
 const FLYOUT_ID = 'MetadataSearch';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 1.5em 1.5em 1.5em 1.75em;
-`;
 
 /**
  * @class Oskari.mapframework.bundle.metadatasearch.MetadataSearchBundleInstance
@@ -54,7 +50,7 @@ Oskari.clazz.define(
         this.started = false;
         this.mainNavigationService = null;
         this.menuItem = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.loc = Oskari.getMsg.bind(null, 'catalogue.bundle.metadatasearch');
         this.optionAjaxUrl = null;
         this.searchAjaxUrl = null;
@@ -396,6 +392,12 @@ Oskari.clazz.define(
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
                 return;
             }
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -407,69 +409,34 @@ Oskari.clazz.define(
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 20,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        if (!opened) {
-                            return MenuItemActivationResult.FAILED;
-                        }
-                        this.handler.loadOptions();
-                        return MenuItemActivationResult.OK;
+                    if (!isActive) {
+                        const result = this.flyout.close();
+                        this._teardownMetaSearch();
+                        return result;
                     }
-                    this.closeFlyout();
-                    this._teardownMetaSearch();
-                    return MenuItemActivationResult.OK;
+                    const result = this.flyout.open(this.getTitle(), this.getSearchContent());
+                    if (result === MenuItemActivationResult.OK) {
+                        this.handler.loadOptions();
+                    }
+                    return result;
                 }
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            controls?.close();
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return (
-                <FlyoutPadding>
-                    {this.getSearchContent()}
-                </FlyoutPadding>
-            );
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.getTitle(), this.getSearchContent());
         }
     }, {
         /**

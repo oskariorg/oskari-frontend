@@ -6,19 +6,15 @@ import './request/AddLayerListFilterRequest';
 import './request/AddLayerListFilterRequestHandler';
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { LayerListView } from './view/LayerListView';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FILTER_NEWEST_COUNT = 20;
 const FLYOUT_ID = 'LayerList';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 0em 1.5em 1.5em 1.75em;
-`;
+const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
 
 /**
  * @class Oskari.mapframework.bundle.layerlist.LayerListBundleInstance
@@ -40,7 +36,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
         this.started = false;
         this.localization = null;
         this.layerListView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -227,6 +223,13 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
                 return;
             }
             this.layerListView = this.createLayerListView();
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                padding: FLYOUT_PADDING,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -238,7 +241,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             this.layerListView.stop();
             this.layerListView = null;
             this.menuItem = null;
@@ -249,60 +253,19 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
             return new LayerListView(this, () => this.updateFlyout());
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 30,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 badge: this.sandbox.findAllSelectedMapLayers().length,
-                setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                    }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
-                }
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.layerListView.getContent())
+                    : this.flyout.close()
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            try {
-                controls?.close();
-            } catch (error) {
-                this.flyoutControls = controls;
-                throw error;
-            }
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return <FlyoutPadding>{this.layerListView.getContent()}</FlyoutPadding>;
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.getTitle(), this.layerListView.getContent());
         },
         activateMenuItem: function () {
             if (!this.mainNavigationService) {

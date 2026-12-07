@@ -8,18 +8,14 @@ import './request/SearchResultActionRequestHandler';
 import '../../service/search/searchservice';
 import React from 'react';
 import { Message } from 'oskari-ui';
-import { showFlyout } from 'oskari-ui/components/window';
-import { styled } from 'styled-components';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FLYOUT_ID = 'Search';
 const DEFAULT_VIEW_CLASS = 'Oskari.mapframework.bundle.search.DefaultView';
-const FlyoutPadding = styled('div')`
-    margin: 0;
-    padding: 0em 1.5em 1.5em 1.75em;
-`;
+const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
 
 /**
  * @class Oskari.mapframework.bundle.search.SearchBundleInstance
@@ -47,7 +43,7 @@ Oskari.clazz.define(
         this.disableDefault = false;
         this.safeChars = false;
         this.searchView = null;
-        this.flyoutControls = null;
+        this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
     }, {
@@ -214,6 +210,13 @@ Oskari.clazz.define(
                 return;
             }
             this.searchView = this.createSearchView();
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: FLYOUT_ID,
+                padding: FLYOUT_PADDING,
+                onClose: () => this.menuItem?.onClose?.()
+            });
             this.menuItem = this.createMenuItem();
             this.mainNavigationService.addMenuItem(this.menuItem);
         },
@@ -225,7 +228,8 @@ Oskari.clazz.define(
             if (result !== MenuItemActivationResult.OK) {
                 return result;
             }
-            this.closeFlyout();
+            this.flyout.close();
+            this.flyout = null;
             const handler = this.searchView.handler;
             Object.keys(handler.eventHandlers)
                 .forEach((name) => this.sandbox.unregisterFromEventByName(handler, name));
@@ -238,59 +242,18 @@ Oskari.clazz.define(
             return Oskari.clazz.create(DEFAULT_VIEW_CLASS, this);
         },
         createMenuItem: function () {
-            const menuItem = new MenuItem({
+            return new MenuItem({
                 bundleId: this.mediator.bundleId,
                 sortOrder: 10,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                setActive: (isActive) => {
-                    if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.());
-                        return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
-                    }
-                    this.closeFlyout();
-                    return MenuItemActivationResult.OK;
-                }
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.searchView.getContent())
+                    : this.flyout.close()
             });
-            return menuItem;
-        },
-        openFlyout: function (onClose) {
-            if (this.flyoutControls) {
-                return true;
-            }
-            const controls = showFlyout(this.getTitle(), this.getPaddedFlyoutContent(), () => {
-                if (this.flyoutControls !== controls) {
-                    return;
-                }
-                this.flyoutControls = null;
-                onClose();
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }, { id: FLYOUT_ID });
-            if (!controls) {
-                return false;
-            }
-            this.flyoutControls = controls;
-            this.mainNavigationService.notifyLegacyFlyoutState(this, 'attach');
-            return true;
-        },
-        closeFlyout: function () {
-            const controls = this.flyoutControls;
-            this.flyoutControls = null;
-            try {
-                controls?.close();
-            } catch (error) {
-                this.flyoutControls = controls;
-                throw error;
-            }
-            if (controls) {
-                this.mainNavigationService.notifyLegacyFlyoutState(this, 'close');
-            }
-        },
-        getPaddedFlyoutContent: function () {
-            return <FlyoutPadding>{this.searchView.getContent()}</FlyoutPadding>;
         },
         updateFlyout: function () {
-            this.flyoutControls?.update(this.getTitle(), this.getPaddedFlyoutContent());
+            this.flyout?.update(this.getTitle(), this.searchView.getContent());
         },
         activateMenuItem: function () {
             if (!this.mainNavigationService) {
