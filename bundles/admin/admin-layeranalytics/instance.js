@@ -132,7 +132,6 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
                 sortOrder: 120,
                 name: this.getLocalization('title'),
                 tooltip: this.getLocalization('desc'),
-                onChange: () => this.mainNavigationService?.notifyListeners(),
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {

@@ -108,7 +108,6 @@ export class UserGuideBundleInstance extends DefaultExtension {
             name: this.getTitle(),
             tooltip: this.getDescription(),
             keepActive: true,
-            onChange: () => this.mainNavigationService?.notifyListeners(),
             onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive, { switching = false } = {}) => {
                 if (isActive) {

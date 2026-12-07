@@ -145,7 +145,6 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 sortOrder: 90,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                onChange: () => this.mainNavigationService?.notifyListeners(),
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {

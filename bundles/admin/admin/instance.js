@@ -66,7 +66,6 @@ export class GenericAdmin extends BasicBundleInstance {
             sortOrder: 110,
             name: this.getTitle(),
             tooltip: this.getDescription(),
-            onChange: () => this.mainNavigationService?.notifyListeners(),
             onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive) => {
                 if (isActive) {

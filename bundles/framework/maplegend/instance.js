@@ -194,7 +194,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 sortOrder: 40,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                onChange: () => this.mainNavigationService?.notifyListeners(),
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {

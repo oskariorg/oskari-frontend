@@ -152,7 +152,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                 sortOrder: 50,
                 name: Oskari.getMsg(BUNDLE_KEY, MENU_ITEM_TITLE_KEY),
                 tooltip: Oskari.getMsg(BUNDLE_KEY, FLYOUT_TITLE_KEY),
-                onChange: () => this.mainNavigationService?.notifyListeners(),
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {

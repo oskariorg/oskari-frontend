@@ -26,7 +26,6 @@ describe('MenuItem activation', () => {
 
     const createItem = (options) => new MenuItem({
         setActive: jest.fn(() => MenuItemActivationResult.OK),
-        onChange: () => service.notifyListeners(),
         onClose: (id) => service.setActive(id, false),
         ...options
     });
@@ -214,7 +213,6 @@ describe('MenuItem activation', () => {
         const options = {
             id: 'inline',
             name: 'Inline',
-            onChange: () => service.notifyListeners(),
             setActive (isActive) {
                 customActive(isActive);
                 return MenuItemActivationResult.OK;

@@ -418,7 +418,6 @@ Oskari.clazz.define(
                 sortOrder: 20,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                onChange: () => this.mainNavigationService?.notifyListeners(),
                 onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {

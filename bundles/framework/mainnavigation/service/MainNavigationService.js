@@ -31,6 +31,11 @@ export class MainNavigationService {
                 return null;
             }
         }
+        const bundleOnChange = item.options?.onChange;
+        item.onChange = () => {
+            bundleOnChange?.();
+            this.notifyListeners();
+        };
         if (existingIndex === -1) {
             this.menuItems.push(item);
         } else {

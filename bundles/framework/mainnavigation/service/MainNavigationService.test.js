@@ -25,8 +25,8 @@ describe('MainNavigationService', () => {
         service = new MainNavigationService();
         firstChanged = jest.fn(() => MenuItemActivationResult.OK);
         secondChanged = jest.fn(() => MenuItemActivationResult.OK);
-        service.addMenuItem(new MenuItem({ id: FIRST_ID, setActive: firstChanged, onChange: () => service.notifyListeners() }));
-        service.addMenuItem(new MenuItem({ id: SECOND_ID, setActive: secondChanged, onChange: () => service.notifyListeners() }));
+        service.addMenuItem(new MenuItem({ id: FIRST_ID, setActive: firstChanged }));
+        service.addMenuItem(new MenuItem({ id: SECOND_ID, setActive: secondChanged }));
     });
 
     test('activates only one item and notifies the previous bundle first', () => {
@@ -142,7 +142,6 @@ describe('MainNavigationService', () => {
         service.addMenuItem(new MenuItem({
             id: FIRST_ID,
             setActive: firstChanged,
-            onChange: () => service.notifyListeners(),
             setBadge (badge) {
                 setBadge(badge);
                 if (this.badge === badge) {
@@ -175,7 +174,6 @@ describe('MainNavigationService', () => {
             id: UNKNOWN_ID,
             name: 'Custom',
             setActive: jest.fn(() => MenuItemActivationResult.OK),
-            onChange: () => service.notifyListeners(),
             setBadge (badge) {
                 this.badge = badge * 2;
                 this.onChange?.();
