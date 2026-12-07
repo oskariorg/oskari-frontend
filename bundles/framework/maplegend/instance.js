@@ -9,7 +9,6 @@ import './plugin/MapLegendPlugin';
 import './publisher/MapLegendTool';
 import './resources/scss/style.scss';
 
-const FLYOUT_ID = 'MapLegend';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 
 /**
@@ -167,7 +166,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 onClose: () => this.menuItem?.onClose?.()
             });
             this.menuItem = this.createMenuItem();

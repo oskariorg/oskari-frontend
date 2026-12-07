@@ -8,7 +8,6 @@ import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemAc
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const PROFILE_LINK_ID = 'oskari-profile-link';
-const FLYOUT_ID = 'MyData';
 
 /**
  * @class Oskari.mapframework.bundle.mydata.MyDataBundleInstance
@@ -196,7 +195,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 onClose: () => this.menuItem?.onClose?.()
             });
             this.menuItem = this.createMenuItem();

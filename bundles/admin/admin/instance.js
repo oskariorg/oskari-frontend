@@ -6,7 +6,6 @@ import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuIte
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const BUNDLE_NAME = 'GenericAdmin';
-const FLYOUT_ID = 'GenericAdmin';
 
 export class GenericAdmin extends BasicBundleInstance {
     constructor () {
@@ -38,7 +37,7 @@ export class GenericAdmin extends BasicBundleInstance {
         this.flyout = new MenuItemFlyout({
             extension: this,
             service: this.mainNavigationService,
-            id: FLYOUT_ID,
+            id: this.mediator.bundleId,
             onClose: () => this.menuItem?.onClose?.()
         });
         this.menuItem = this.createMenuItem();

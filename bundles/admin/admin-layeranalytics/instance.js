@@ -7,7 +7,6 @@ import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuIte
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const FLYOUT_ID = 'AdminLayerAnalytics';
 
 const getMessage = (key, args) => <Message messageKey={key} messageArgs={args} bundleKey='admin-layeranalytics' />;
 
@@ -108,7 +107,7 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 onClose: () => this.menuItem?.onClose?.()
             });
             this.menuItem = this.createMenuItem();

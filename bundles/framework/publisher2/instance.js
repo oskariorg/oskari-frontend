@@ -19,7 +19,6 @@ import './request/PublishMapEditorRequestHandler';
 import '../../mapping/mapmodule/publisher/tools';
 
 const MENU_ITEM_TITLE_KEY = 'tile.title';
-const FLYOUT_ID = BUNDLE_KEY;
 const FLYOUT_TITLE_KEY = 'flyout.title';
 const EVENT_NAMES = ['Publisher.MapPublishedEvent'];
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
@@ -125,7 +124,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 onClose: () => this.menuItem?.onClose?.()
             });
             this.menuItem = this.createMenuItem();

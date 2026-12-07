@@ -14,7 +14,6 @@ import { MenuItemActivationResult } from '../../framework/mainnavigation/compone
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const SEARCH_EXTENSION_NAME = 'Search';
-const FLYOUT_ID = 'MetadataSearch';
 
 /**
  * @class Oskari.mapframework.bundle.metadatasearch.MetadataSearchBundleInstance
@@ -395,7 +394,7 @@ Oskari.clazz.define(
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 onClose: () => this.menuItem?.onClose?.()
             });
             this.menuItem = this.createMenuItem();

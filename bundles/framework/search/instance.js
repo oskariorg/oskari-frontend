@@ -13,7 +13,6 @@ import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
 import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const FLYOUT_ID = 'Search';
 const DEFAULT_VIEW_CLASS = 'Oskari.mapframework.bundle.search.DefaultView';
 const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
 
@@ -213,7 +212,7 @@ Oskari.clazz.define(
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 padding: FLYOUT_PADDING,
                 onClose: () => this.menuItem?.onClose?.()
             });

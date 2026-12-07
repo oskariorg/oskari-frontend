@@ -13,7 +13,6 @@ import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemAc
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FILTER_NEWEST_COUNT = 20;
-const FLYOUT_ID = 'LayerList';
 const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
 
 /**
@@ -226,7 +225,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
-                id: FLYOUT_ID,
+                id: this.mediator.bundleId,
                 padding: FLYOUT_PADDING,
                 onClose: () => this.menuItem?.onClose?.()
             });

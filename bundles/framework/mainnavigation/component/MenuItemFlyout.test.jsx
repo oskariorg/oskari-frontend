@@ -4,7 +4,7 @@ import { showFlyout } from 'oskari-ui/components/window';
 import { MenuItemFlyout } from './MenuItemFlyout';
 import { MenuItemActivationResult } from './MenuItemActivationResult';
 
-const FLYOUT_ID = 'TestFlyout';
+const BUNDLE_ID = 'test-bundle';
 const TITLE = 'Title';
 const UPDATED_TITLE = 'Updated title';
 const CONTENT = 'content';
@@ -41,7 +41,7 @@ describe('MenuItemFlyout', () => {
         flyout = new MenuItemFlyout({
             extension,
             service,
-            id: FLYOUT_ID,
+            id: BUNDLE_ID,
             onClose
         });
     });
@@ -55,7 +55,7 @@ describe('MenuItemFlyout', () => {
         expect(padded.props.children).toBe(content);
         expect(padded.props.$padding).toBe('1.5em 1.5em 1.5em 1.75em');
         expect(padded.props.$maxWidth).toBeUndefined();
-        expect(options).toEqual({ id: FLYOUT_ID });
+        expect(options).toEqual({ id: BUNDLE_ID });
         expect(service.notifyLegacyFlyoutState).toHaveBeenCalledWith(extension, LEGACY_ATTACH);
     });
 
@@ -63,7 +63,7 @@ describe('MenuItemFlyout', () => {
         flyout = new MenuItemFlyout({
             extension,
             service,
-            id: FLYOUT_ID,
+            id: BUNDLE_ID,
             onClose,
             padding: '0em 1em',
             maxWidth: '44em'
