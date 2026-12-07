@@ -62,6 +62,9 @@ Oskari.registerLocalization(
             "editLayer": "Redigera datamängden",
             "deleteLayer": "Ta bort datamängden",
             "grid": {
+                "removeFromMap": "Ta bort från kartan",
+                "focusLayer": "Centrera på objekten",
+                "addAndFocusLayer": "Lägg till på kartan och centrera på objekten",
                 "name": "Namn",
                 "desc": "Beskrivning",
                 "source": "Datakälla",
@@ -122,6 +125,7 @@ Oskari.registerLocalization(
                 "fieldType": "Typ",
                 "typeHelp": "Typen påverkar hur attribut visas i användargränssnittet.",
                 "typeHelpNew": "Du kan lägga till attribut endast innan du har sparat datamängden.",
+                "tableInfoText": "Öppna datamängden genom att klicka på datamängdens namn. Du ser information om ett enskilt objekt genom att klicka på objektet på kartan.",
                 "errors": {
                     "fieldAlreadyExists": "Attributen finns redan",
                     "isValidJSONKey": "Attributen innehåller ogiltiga tecken"
