@@ -37,6 +37,7 @@ export class MainNavigationService {
     }
 
     replaceMenuItem (existingItem, item) {
+        Oskari.log('MainNavigationService').warn('Overwriting existing menu item ', existingItem.id);
         const wasActive = this.activeMenuItems.includes(existingItem);
         if (wasActive && this.setActive(existingItem.id, false) !== MenuItemActivationResult.OK) {
             return null;
