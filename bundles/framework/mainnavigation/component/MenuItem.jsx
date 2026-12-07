@@ -81,7 +81,8 @@ const StyledBadge = styled(Badge)`
 /**
  * Menu item metadata and bundle callbacks, independent of whether the React view is mounted.
  * Id is given as `id` or derived from `bundleId` (bundleId + '-menuitem').
- * setActive and onClose are given in the options. Optional onChange is wrapped by MainNavigationService, which also notifies its listeners.
+ * setActive is given in the options. Optional onChange is wrapped by MainNavigationService, which also notifies its listeners.
+ * Optional onClose defaults to deactivating the item in MainNavigationService.
  * Custom setBadge and render callbacks replace the default methods entirely.
  */
 export class MenuItem {

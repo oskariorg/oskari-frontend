@@ -121,7 +121,6 @@ Oskari.clazz.define(
                 sortOrder: 60,
                 name: title,
                 tooltip: title,
-                onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (!isActive) {
                         this.getViewHandler()?.close(SEARCH_VIEW);

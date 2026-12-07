@@ -132,10 +132,9 @@ Oskari.clazz.define('Oskari.framework.bundle.admin-layeranalytics.AdminLayerAnal
                 sortOrder: 120,
                 name: this.getLocalization('title'),
                 tooltip: this.getLocalization('desc'),
-                onClose: (id) => this.mainNavigationService?.setActive(id, false),
                 setActive: (isActive) => {
                     if (isActive) {
-                        const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                        const opened = this.openFlyout(() => menuItem.onClose?.());
                         if (!opened) {
                             return MenuItemActivationResult.FAILED;
                         }

@@ -66,10 +66,9 @@ export class GenericAdmin extends BasicBundleInstance {
             sortOrder: 110,
             name: this.getTitle(),
             tooltip: this.getDescription(),
-            onClose: (id) => this.mainNavigationService?.setActive(id, false),
             setActive: (isActive) => {
                 if (isActive) {
-                    const opened = this.openFlyout(() => menuItem.onClose?.(menuItem.getMenuItemId()));
+                    const opened = this.openFlyout(() => menuItem.onClose?.());
                     return opened ? MenuItemActivationResult.OK : MenuItemActivationResult.FAILED;
                 }
                 this.closeFlyout();

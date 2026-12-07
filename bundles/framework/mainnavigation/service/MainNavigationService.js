@@ -36,6 +36,7 @@ export class MainNavigationService {
             bundleOnChange?.();
             this.notifyListeners();
         };
+        item.onClose = item.options?.onClose || ((id = item.id) => this.setActive(id, false));
         if (existingIndex === -1) {
             this.menuItems.push(item);
         } else {

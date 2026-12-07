@@ -26,7 +26,6 @@ describe('MenuItem activation', () => {
 
     const createItem = (options) => new MenuItem({
         setActive: jest.fn(() => MenuItemActivationResult.OK),
-        onClose: (id) => service.setActive(id, false),
         ...options
     });
 
@@ -47,7 +46,7 @@ describe('MenuItem activation', () => {
         expect(item.setActive).toHaveBeenLastCalledWith(true);
         expect(service.getActiveMenuItemIds()).toEqual(['first']);
         expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
-        act(() => item.onClose('first'));
+        act(() => item.onClose());
         expect(service.getActiveMenuItemIds()).toEqual([]);
         expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('false');
     });
