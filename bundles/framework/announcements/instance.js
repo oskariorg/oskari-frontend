@@ -1,3 +1,4 @@
+import React from 'react';
 import './service/AnnouncementsService';
 import './plugin//AnnouncementsPlugin';
 import { AnnouncementsHandler, showAnnouncementsPopup, showAnnouncementsBanner, showBannerDescriptionPopup } from './view/';
@@ -31,7 +32,6 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
         this.popupControls = null;
         this.bannerControls = null;
         this.descriptionPopupControls = null;
-        this.announcementsView = null;
         this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
@@ -112,7 +112,6 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
                 return;
             }
-            this.announcementsView = new AnnouncementsView(this);
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
@@ -132,7 +131,6 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
             }
             this.flyout.close();
             this.flyout = null;
-            this.announcementsView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
@@ -144,12 +142,12 @@ Oskari.clazz.define('Oskari.framework.bundle.announcements.AnnouncementsBundleIn
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 setActive: (isActive) => isActive
-                    ? this.flyout.open(this.getTitle(), this.announcementsView.getContent(this.handler?.getState()))
+                    ? this.flyout.open(this.getTitle(), <AnnouncementsView handler={this.handler} />)
                     : this.flyout.close()
             });
         },
         updateFlyout: function () {
-            this.flyout?.update(this.getTitle(), this.announcementsView.getContent(this.handler?.getState()));
+            this.flyout?.update(this.getTitle(), <AnnouncementsView handler={this.handler} />);
         },
         renderPopup: function (state) {
             if (!state.popupAnnouncements || !state.popupAnnouncements.length) {

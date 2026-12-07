@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { LayerAnalyticsList } from '../LayerAnalyticsList';
 import { LayerAnalyticsDetails } from '../LayerAnalyticsDetails';
 
@@ -36,15 +36,13 @@ export class LayerAnalyticsView {
         return (
             <LocaleProvider value={{ bundleKey: BUNDLE_KEY }}>
                 { !this.selectedLayerId
-                    ? <ThemeProvider>
-                        <LayerAnalyticsList
-                            analyticsData={[...this.instance.getAnalyticsListData()]}
-                            isLoading={ this.instance.getLoadingState() }
-                            layerEditorCallback={ this.openLayerEditor }
-                            removeAnalyticsCallback={ (id) => this.instance.removeAnalyticsData(id) }
-                            layerDetailsCallback={ (id) => this.toggleLayerDetails(id) }
-                        />
-                    </ThemeProvider>
+                    ? <LayerAnalyticsList
+                        analyticsData={[...this.instance.getAnalyticsListData()]}
+                        isLoading={ this.instance.getLoadingState() }
+                        layerEditorCallback={ this.openLayerEditor }
+                        removeAnalyticsCallback={ (id) => this.instance.removeAnalyticsData(id) }
+                        layerDetailsCallback={ (id) => this.toggleLayerDetails(id) }
+                    />
                     : <LayerAnalyticsDetails
                         layerData={ this.instance.getAnalyticsDetailsData() }
                         isLoading={ this.instance.getLoadingState() }

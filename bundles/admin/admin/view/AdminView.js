@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'oskari-ui';
-import { ThemeProvider, LocaleProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { DefaultViewsContent } from '../DefaultViews.js';
 
 const BUNDLE_KEY = 'GenericAdmin';
@@ -29,9 +29,7 @@ export class AdminView {
         ];
         return (
             <LocaleProvider value={{ bundleKey: BUNDLE_KEY }}>
-                <ThemeProvider>
-                    <Tabs items={items} />
-                </ThemeProvider>
+                <Tabs items={items} />
             </LocaleProvider>
         );
     }

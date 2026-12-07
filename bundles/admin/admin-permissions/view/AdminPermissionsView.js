@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { LayerRightsHandler } from '../handler/layerRightsHandler';
 import { LayerRights } from './LayerRights';
 
@@ -17,12 +17,10 @@ export class AdminPermissionsView {
     getContent () {
         return (
             <LocaleProvider value={{ bundleKey: BUNDLE_KEY }}>
-                <ThemeProvider>
-                    <LayerRights
-                        controller={this.handler.getController()}
-                        state={this.handler.getState()}
-                    />
-                </ThemeProvider>
+                <LayerRights
+                    controller={this.handler.getController()}
+                    state={this.handler.getState()}
+                />
             </LocaleProvider>
         );
     }

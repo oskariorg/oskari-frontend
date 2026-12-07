@@ -1,51 +1,48 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { Message } from 'oskari-ui';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { MapLegendList } from '../components/MapLegendList';
 
-export class MapLegendView {
-    constructor (instance) {
-        this.instance = instance;
-    }
+const showMetadataFlyout = (sandbox, event, layerId) => {
+    event.stopPropagation();
+    sandbox.postRequestByName('catalogue.ShowMetadataRequest', [{ layerId: layerId }]);
+};
 
-    showMetadataFlyout (event, layerId) {
-        event.stopPropagation();
-        this.instance.getSandbox().postRequestByName('catalogue.ShowMetadataRequest', [{ layerId: layerId }]);
-    }
+/**
+ * Renders legend images as an accordion for the selected layers.
+ */
+export const MapLegendView = ({ sandbox }) => {
+    const layers = sandbox.findAllSelectedMapLayers();
 
-    /**
-     * Renders legend images as an accordion for the selected layers.
-     */
-    getContent () {
-        const layers = this.instance.getSandbox().findAllSelectedMapLayers();
+    // populate selected layer list
+    const showMetadata = (event, layerId) => showMetadataFlyout(sandbox, event, layerId);
+    const legends = layers
+        .filter(layer => typeof layer.getLegendImage === 'function' && !!layer.getLegendImage())
+        .map(layer => {
+            const uuid = layer.getMetadataIdentifier();
+            const layerId = layer.getId();
+            return {
+                title: layer.getName(),
+                uuid,
+                layerId,
+                legendImageURL: layer.getLegendImage(),
+                metadataUrl: layer.getAttributes().metadataUrl,
+                loadError: false,
+                showMetadataCallback: layerId ? showMetadata : null
+            };
+        }).reverse();
 
-        // populate selected layer list
-        const showMetadata = (event, layerId) => this.showMetadataFlyout(event, layerId);
-        const legends = layers
-            .filter(layer => typeof layer.getLegendImage === 'function' && !!layer.getLegendImage())
-            .map(layer => {
-                const uuid = layer.getMetadataIdentifier();
-                const layerId = layer.getId();
-                return {
-                    title: layer.getName(),
-                    uuid,
-                    layerId,
-                    legendImageURL: layer.getLegendImage(),
-                    metadataUrl: layer.getAttributes().metadataUrl,
-                    loadError: false,
-                    showMetadataCallback: layerId ? showMetadata : null
-                };
-            }).reverse();
+    return (
+        <LocaleProvider value={{ bundleKey: 'maplegend' }}>
+            { legends.length === 0
+                ? <Message messageKey='noLegendsText' />
+                : <MapLegendList legendList={ legends } />
+            }
+        </LocaleProvider>
+    );
+};
 
-        return (
-            <ThemeProvider>
-                <LocaleProvider value={{ bundleKey: 'maplegend' }}>
-                    { legends.length === 0
-                        ? <Message messageKey='noLegendsText' />
-                        : <MapLegendList legendList={ legends } />
-                    }
-                </LocaleProvider>
-            </ThemeProvider>
-        );
-    }
-}
+MapLegendView.propTypes = {
+    sandbox: PropTypes.object.isRequired
+};

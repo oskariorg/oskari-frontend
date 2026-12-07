@@ -32,7 +32,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
         this.started = false;
         this.plugin = null;
         this.loc = Oskari.getMsg.bind(null, this.getName());
-        this.mapLegendView = null;
         this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
@@ -162,7 +161,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
                 return;
             }
-            this.mapLegendView = new MapLegendView(this);
             this.flyout = new MenuItemFlyout({
                 extension: this,
                 service: this.mainNavigationService,
@@ -182,7 +180,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
             }
             this.flyout.close();
             this.flyout = null;
-            this.mapLegendView = null;
             this.menuItem = null;
             this.mainNavigationService = null;
             return result;
@@ -194,12 +191,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 setActive: (isActive) => isActive
-                    ? this.flyout.open(this.getTitle(), this.mapLegendView.getContent())
+                    ? this.flyout.open(this.getTitle(), <MapLegendView sandbox={this.getSandbox()} />)
                     : this.flyout.close()
             });
         },
         updateFlyout: function () {
-            this.flyout?.update(this.getTitle(), this.mapLegendView.getContent());
+            this.flyout?.update(this.getTitle(), <MapLegendView sandbox={this.getSandbox()} />);
         },
         getPlugin: function () {
             return this.plugin;

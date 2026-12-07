@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { LayerViewTabs, LayerViewTabsHandler, TABS_ALL_LAYERS, TABS_SELECTED_LAYERS } from './LayerViewTabs/';
 import { LAYER_GROUP_TOGGLE_LIMIT, LAYER_GROUP_TOGGLE_DEFAULTS, BACKEND_STATUS_AVAILABLE } from '../constants';
 
@@ -52,12 +52,10 @@ export class LayerListView {
     getContent () {
         return (
             <LocaleProvider value={{ bundleKey: this.instance.getName() }}>
-                <ThemeProvider>
-                    <LayerViewTabs
-                        {...this.tabsHandler.getState()}
-                        opts={this.optsForUI}
-                        controller={this.tabsHandler.getController()}/>
-                </ThemeProvider>
+                <LayerViewTabs
+                    {...this.tabsHandler.getState()}
+                    opts={this.optsForUI}
+                    controller={this.tabsHandler.getController()}/>
             </LocaleProvider>
         );
     }

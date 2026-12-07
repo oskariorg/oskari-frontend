@@ -1,27 +1,25 @@
 import React from 'react';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import PropTypes from 'prop-types';
+import { LocaleProvider } from 'oskari-ui/util';
 import { FlyoutContent } from './flyout/FlyoutContent';
 
-export class AnnouncementsView {
-    constructor (instance) {
-        this.instance = instance;
-    }
+const BUNDLE_KEY = 'announcements';
 
-    getContent (state) {
-        const handler = this.instance.handler;
-        if (!handler) {
-            return null;
-        }
-        return (
-            <LocaleProvider value={{ bundleKey: this.instance.getName() }}>
-                <ThemeProvider>
-                    <FlyoutContent
-                        { ...state }
-                        toolController={handler.getToolController()}
-                        controller={handler.getController()}
-                    />
-                </ThemeProvider>
-            </LocaleProvider>
-        );
+export const AnnouncementsView = ({ handler }) => {
+    if (!handler) {
+        return null;
     }
-}
+    return (
+        <LocaleProvider value={{ bundleKey: BUNDLE_KEY }}>
+            <FlyoutContent
+                { ...handler.getState() }
+                toolController={handler.getToolController()}
+                controller={handler.getController()}
+            />
+        </LocaleProvider>
+    );
+};
+
+AnnouncementsView.propTypes = {
+    handler: PropTypes.object
+};

@@ -7,7 +7,7 @@ import { FlyoutContent } from '../FlyoutContent';
 import { PublishedMapsHandler } from '../handler/PublishedMapsHandler';
 import { MyViewsHandler } from '../handler/MyViewsHandler';
 import { PublishedMapsTab } from './PublishedMaps/PublishedMapsTab';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import '../service/MyDataService';
 
 const BUNDLE_NAME = 'MyData';
@@ -83,26 +83,24 @@ export class MyDataView {
         } = this.uiHandler.getState();
         return (
             <LocaleProvider value={{ bundleKey: BUNDLE_NAME }}>
-                <ThemeProvider>
-                    <FlyoutContent loginStatus={this.getLoginStatus()}>
-                        <Tabs
-                            activeKey={activeTab}
-                            onChange={(tab) => this.uiHandler.setActiveTab(tab)}
-                            items={tabs.map(t => (
-                                {
-                                    key: t.id,
-                                    label: <span className={ 't_tab t_' + t.id }>{t.title}</span>,
-                                    children: (
-                                        <t.component
-                                            state={t.handler.getState()}
-                                            controller={t.handler.getController()}
-                                        />
-                                    )
-                                }
-                            ))}
-                        />
-                    </FlyoutContent>
-                </ThemeProvider>
+                <FlyoutContent loginStatus={this.getLoginStatus()}>
+                    <Tabs
+                        activeKey={activeTab}
+                        onChange={(tab) => this.uiHandler.setActiveTab(tab)}
+                        items={tabs.map(t => (
+                            {
+                                key: t.id,
+                                label: <span className={ 't_tab t_' + t.id }>{t.title}</span>,
+                                children: (
+                                    <t.component
+                                        state={t.handler.getState()}
+                                        controller={t.handler.getController()}
+                                    />
+                                )
+                            }
+                        ))}
+                    />
+                </FlyoutContent>
             </LocaleProvider>
         );
     }

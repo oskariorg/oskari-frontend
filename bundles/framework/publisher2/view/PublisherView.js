@@ -1,6 +1,6 @@
 import React from 'react';
 import { Spin } from 'oskari-ui';
-import { LocaleProvider, ThemeProvider } from 'oskari-ui/util';
+import { LocaleProvider } from 'oskari-ui/util';
 import { FlyoutContent } from './flyout/FlyoutContent';
 import { showTouPopup } from './dialog/TouPopup';
 import { UserDataLayer } from '../../../mapping/mapuserdatalayer/domain/UserDataLayer';
@@ -96,16 +96,14 @@ export class PublisherView {
         const hasAcceptedTou = this.getAcceptedTou();
         return (
             <LocaleProvider value={{ bundleKey: BUNDLE_KEY }}>
-                <ThemeProvider>
-                    <Spin spinning={typeof hasAcceptedTou !== 'boolean'}>
-                        <FlyoutContent
-                            {...this.getLayers()}
-                            hasAcceptedTou={hasAcceptedTou}
-                            urls={this.getUrls()}
-                            actions={this.getActions()}
-                        />
-                    </Spin>
-                </ThemeProvider>
+                <Spin spinning={typeof hasAcceptedTou !== 'boolean'}>
+                    <FlyoutContent
+                        {...this.getLayers()}
+                        hasAcceptedTou={hasAcceptedTou}
+                        urls={this.getUrls()}
+                        actions={this.getActions()}
+                    />
+                </Spin>
             </LocaleProvider>
         );
     }
