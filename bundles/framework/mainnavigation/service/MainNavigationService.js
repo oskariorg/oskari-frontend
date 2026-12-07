@@ -16,38 +16,51 @@ export class MainNavigationService {
     }
 
     addMenuItem (menuItem) {
-        if (!menuItem || typeof menuItem !== 'object' || !menuItem.id ||
-            !MENU_ITEM_METHODS.every((method) => typeof menuItem[method] === 'function')) {
+        if (!this.isValidMenuItem(menuItem)) {
             return null;
         }
-
-        const existingIndex = this.menuItems.findIndex((item) => item.id === menuItem.id);
-        const existingItem = this.menuItems[existingIndex];
-        const item = menuItem;
-        const replacing = existingItem && existingItem !== item;
-        const wasActive = this.activeMenuItems.includes(existingItem);
-        if (replacing) {
-            if (wasActive && this.setActive(existingItem.id, false) !== MenuItemActivationResult.OK) {
-                return null;
-            }
+        const existingItem = this.menuItems.find((item) => item.id === menuItem.id);
+        if (existingItem && existingItem !== menuItem) {
+            return this.replaceMenuItem(existingItem, menuItem);
         }
+        this.bindMenuItemCallbacks(menuItem);
+        if (!existingItem) {
+            this.menuItems.push(menuItem);
+        }
+        this.notifyListeners();
+        return menuItem;
+    }
+
+    isValidMenuItem (menuItem) {
+        return !!menuItem && typeof menuItem === 'object' && !!menuItem.id &&
+            MENU_ITEM_METHODS.every((method) => typeof menuItem[method] === 'function');
+    }
+
+    replaceMenuItem (existingItem, item) {
+        const wasActive = this.activeMenuItems.includes(existingItem);
+        if (wasActive && this.setActive(existingItem.id, false) !== MenuItemActivationResult.OK) {
+            return null;
+        }
+        this.bindMenuItemCallbacks(item);
+        this.menuItems[this.menuItems.indexOf(existingItem)] = item;
+        if (wasActive) {
+            this.setActive(item.id, true);
+        }
+        this.notifyListeners();
+        return item;
+    }
+
+    bindMenuItemCallbacks (item) {
         const bundleOnChange = item.options?.onChange;
         item.onChange = () => {
             bundleOnChange?.();
             this.notifyListeners();
         };
-        item.onClose = item.options?.onClose || ((id = item.id) => this.setActive(id, false));
-        if (existingIndex === -1) {
-            this.menuItems.push(item);
-        } else {
-            this.menuItems[existingIndex] = item;
-        }
-        if (replacing && wasActive) {
-            this.setActive(item.id, true);
-        }
-
-        this.notifyListeners();
-        return item;
+        const bundleOnClose = item.options?.onClose;
+        item.onClose = (id = item.id) => {
+            bundleOnClose?.(id);
+            return this.setActive(id, false);
+        };
     }
 
     getMenuItems () {
