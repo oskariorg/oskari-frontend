@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { Message } from 'oskari-ui';
+import { BasicBundleInstance } from 'oskari-ui/BasicBundleInstance';
 import { UserGuideHandler } from './handler/UserGuideHandler';
 import { showUserGuideFlyout } from './view/UserGuideFlyout';
 import { MenuItem } from '../mainnavigation/component/MenuItem';
@@ -10,20 +11,15 @@ const EXTENSION_NAME = 'userinterface.UserGuide';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const ATTACH = 'attach';
 const CLOSE = 'close';
-const DefaultExtension = Oskari.clazz.get('Oskari.userinterface.extension.DefaultExtension');
 
-export class UserGuideBundleInstance extends DefaultExtension {
+export class UserGuideBundleInstance extends BasicBundleInstance {
     constructor () {
-        super();
+        super(EXTENSION_NAME);
         this.flyoutControls = null;
         this.contentLoaded = false;
         this.handler = new UserGuideHandler();
         this.mainNavigationService = null;
         this.menuItem = null;
-
-        const conf = this.getConfiguration();
-        conf.name = EXTENSION_NAME;
-        this.defaultConf = conf;
 
         this.guidedTourDelegateTemplate = {
             priority: 70,
@@ -58,16 +54,21 @@ export class UserGuideBundleInstance extends DefaultExtension {
         };
     }
 
-    start () {
-        const conf = this.getConfiguration();
-        const sandbox = Oskari.getSandbox(conf.sandbox || 'sandbox');
-        this.sandbox = sandbox;
-        sandbox.register(this);
-        if (conf.stateful === true) {
+    start (sandbox) {
+        super.start(sandbox);
+        if (this.conf?.stateful === true) {
             sandbox.registerAsStateful(this.mediator.bundleId, this);
         }
         this.registerMenuItem();
         this.afterStart(sandbox);
+    }
+
+    getTitle () {
+        return this.loc('title');
+    }
+
+    getDescription () {
+        return this.loc('desc');
     }
 
     registerMenuItem () {
@@ -187,7 +188,7 @@ export class UserGuideBundleInstance extends DefaultExtension {
     }
 
     stop () {
-        const sandbox = this.sandbox;
+        const sandbox = this.getSandbox();
         this.deactivateMenuItem();
         const result = this.unregisterMenuItem();
         if (result !== MenuItemActivationResult.OK) {
@@ -195,15 +196,13 @@ export class UserGuideBundleInstance extends DefaultExtension {
         }
         sandbox.removeRequestHandler('userguide.ShowUserGuideRequest', null);
         sandbox.unregisterStateful(this.mediator.bundleId);
-        sandbox.unregister(this);
-        this.sandbox = null;
-        this.started = false;
+        super.stop();
     }
 
     registerForGuidedTour () {
         const sendRegister = () => {
             const requestBuilder = Oskari.requestBuilder('Guidedtour.AddToGuidedTourRequest');
-            if (requestBuilder && this.sandbox.hasHandler('Guidedtour.AddToGuidedTourRequest')) {
+            if (requestBuilder && this.getSandbox().hasHandler('Guidedtour.AddToGuidedTourRequest')) {
                 const delegate = { bundleName: this.getName() };
                 for (const prop in this.guidedTourDelegateTemplate) {
                     if (typeof this.guidedTourDelegateTemplate[prop] === 'function') {
@@ -212,11 +211,11 @@ export class UserGuideBundleInstance extends DefaultExtension {
                         delegate[prop] = this.guidedTourDelegateTemplate[prop];
                     }
                 }
-                this.sandbox.request(this, requestBuilder(delegate));
+                this.getSandbox().request(this, requestBuilder(delegate));
             }
         };
 
-        const tourInstance = this.sandbox.findRegisteredModuleInstance('GuidedTour');
+        const tourInstance = this.getSandbox().findRegisteredModuleInstance('GuidedTour');
         if (tourInstance) {
             sendRegister();
         } else {
