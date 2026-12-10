@@ -19,7 +19,7 @@ The colour scheme and font of the plugin are configurable, with variables `colou
   "val": "<id of the colour scheme, eg. 'blue'>",
   "bgColour": "<the colour of the gfi popup header background, eg. '#0091FF'>",
   "titleColour": "<the colour of the gfi popup header text, eg. '#FFFFFF'>",
-  "headerColour": "<the colour of myplaces popup title text, eg. '#0091FF'>",
+  "headerColour": "<the colour of popup title text, eg. '#0091FF'>",
   "iconCls": "<either 'icon-close' or 'icon-close-white'>"
 }
 ```

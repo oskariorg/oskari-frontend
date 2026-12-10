@@ -99,7 +99,7 @@ const getBaseLocalization = filePath => {
 
 /** Tool for injecting bundle localizations from file
 * Usage:
-* node inject-bundle-locale.js locales.csv ../bundles/framework/myplaces3/
+* node inject-bundle-locale.js locales.csv ../bundles/framework/myfeatures/
 */
 
 const [ig, nore, file, path, lang] = process.argv;

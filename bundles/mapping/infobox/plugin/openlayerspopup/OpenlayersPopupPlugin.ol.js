@@ -815,7 +815,6 @@ Oskari.clazz.define(
                 gfiHeader = div.find('div.popupHeader'),
                 gfiTitle = div.find('div.popupTitle'),
                 layerHeader = div.find('div.getinforesult_header'),
-                featureHeader = div.find('h3.myplaces_header'),
                 closeButton = div.find('div.olPopupCloseBox');
 
             /* top arrow needs to be the same color as the header, when it's pointing out of the header (bottom and no positioning (=default)) */
@@ -846,9 +845,6 @@ Oskari.clazz.define(
                 'color': colourScheme.titleColour
             });
 
-            featureHeader.css({
-                'color': colourScheme.headerColour
-            });
             // AH-1075 colourScheme.iconCls might not be set, so check first.
             if (colourScheme.iconCls) {
                 closeButton

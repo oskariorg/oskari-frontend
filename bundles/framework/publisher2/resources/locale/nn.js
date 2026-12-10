@@ -83,9 +83,6 @@ Oskari.registerLocalization(
                     "defaultLayer": "(Standard kartlag)",
                     "useAsDefaultLayer": "Bruk som standard"
                 },
-                "myplaces": {
-                    "label": "Mine kartlag"
-                },
                 "layerselection": {
                     "info": "Vel kartlag som bakgrunn.Du kan velje standard bakgrunnslag i vindauget for førehandsvisning",
                     "selectAsBaselayer": "Vel som basis lag"

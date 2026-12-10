@@ -224,8 +224,7 @@ Oskari.clazz.category('Oskari.mapframework.mapmodule.GetInfoPlugin', 'formatter'
                     markup: pretty,
                     layerId: layerIdString,
                     layerName: layerName,
-                    type: datum.type,
-                    isMyPlace: !!layerIdString.match('myplaces_')
+                    type: datum.type
                 };
             })
             .filter(feature => !!feature);
@@ -342,8 +341,6 @@ Oskari.clazz.category('Oskari.mapframework.mapmodule.GetInfoPlugin', 'formatter'
         if (features === 'empty' || !layer) {
             return;
         }
-        // TODO: cleanup the my places references where they can be cleaned. Not sure if the boolean isMyPlace is used by the callers of this method
-        const isMyPlace = layer.isLayerOfType('myplaces');
         const noDataResult = `<table><tr><td>${this._loc.noAttributeData}</td></tr></table>`;
         // use localized labels for properties when available instead of property names
         const localeMapping = !!layer.getPropertyLabels && layer.getPropertyLabels() ? layer.getPropertyLabels() : {};
@@ -385,8 +382,7 @@ Oskari.clazz.category('Oskari.mapframework.mapmodule.GetInfoPlugin', 'formatter'
                 markup,
                 layerId,
                 layerName: layer.getName(),
-                type: 'wfslayer',
-                isMyPlace
+                type: 'wfslayer'
             };
         });
         return result;

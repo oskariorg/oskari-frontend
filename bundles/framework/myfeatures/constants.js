@@ -11,7 +11,7 @@ export const TOOL = {
 export const ADD_FEATURE_TOOL = {
     NAME: 'addfeatures',
     GROUP: 'myfeatures',
-    ICON: 'myplaces-draw-point'
+    ICON: 'myfeatures-draw-point'
 };
 
 export const FILE_INPUT_PROPS = {

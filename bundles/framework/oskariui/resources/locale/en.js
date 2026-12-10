@@ -212,7 +212,6 @@ Oskari.registerLocalization({
             'wfs': 'Vector layer',
             'vector': 'Vector layer',
             'userlayer': 'Own dataset',
-            'myplaces': 'My map layer',
             'analysislayer': 'Own analysis',
             'tiles3d': '3D layer'
         },

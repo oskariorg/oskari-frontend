@@ -84,9 +84,6 @@ Oskari.registerLocalization(
                     "defaultLayer": "(Vaikimisi kaardikiht)",
                     "useAsDefaultLayer": "Kasuta vaikimisi"
                 },
-                "myplaces": {
-                    "label": "Minu kaardikihid"
-                },
                 "layerselection": {
                     "info": "Määra aluskaart. Kasutada saab vaikmisi kaarti.",
                     "selectAsBaselayer": "Määra põhikihiks"
