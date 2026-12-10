@@ -84,7 +84,6 @@ Oskari.clazz.define(
             const ignoredLayerTypes = new Set(this._config.ignoredLayerTypes || []);
             ignoredLayerTypes.add('WFS');
             ignoredLayerTypes.add('MYPLACES');
-            ignoredLayerTypes.add('USERLAYER');
             this._config.ignoredLayerTypes = Array.from(ignoredLayerTypes);
         },
         // @override

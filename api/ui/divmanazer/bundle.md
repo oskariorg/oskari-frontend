@@ -18,8 +18,6 @@ function () {
 });
 ```
 
-A full example can be found [here](https://github.com/nls-oskari/oskari/blob/master/bundles/framework/bundle/myplacesimport/instance.js).
-
 ## TODO
 
 * Make the element id where the tiles are rendered configurable
