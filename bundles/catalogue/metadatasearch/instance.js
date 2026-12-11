@@ -8,6 +8,12 @@ import './request/MetadataSearchRequest';
 import './request/MetadataSearchRequestHandler';
 import './event/MetadataSearchResultEvent';
 import { getReactRoot } from 'oskari-ui/components/window';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
+
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const SEARCH_EXTENSION_NAME = 'Search';
 
 /**
  * @class Oskari.mapframework.bundle.metadatasearch.MetadataSearchBundleInstance
@@ -41,7 +47,9 @@ Oskari.clazz.define(
         this.sandbox = Oskari.getSandbox(sandboxName);
         this.sandbox.register(this);
         this.started = false;
-        this.plugins = {};
+        this.mainNavigationService = null;
+        this.menuItem = null;
+        this.flyout = null;
         this.loc = Oskari.getMsg.bind(null, 'catalogue.bundle.metadatasearch');
         this.optionAjaxUrl = null;
         this.searchAjaxUrl = null;
@@ -52,6 +60,7 @@ Oskari.clazz.define(
         this.contentElement = document.createElement('div');
         this.handler.addStateListener(() => {
             this.renderSearch();
+            this.updateFlyout();
         });
     }, {
         /**
@@ -183,16 +192,12 @@ Oskari.clazz.define(
                 const name = event.getExtension().getName();
 
                 // ExtensionUpdateEvents are fired a lot, only let metadatacatalogue extension event to be handled when enabled
-                if (![this.getName(), 'Search'].includes(name)) {
+                if (name !== SEARCH_EXTENSION_NAME) {
                     // wasn't me or disabled -> do nothing
                     return;
                 }
                 if ((!isShown && this.drawCoverage === false) || event.getViewState() === 'close') {
                     this._teardownMetaSearch();
-                }
-                if (this.getName() === name && isShown) {
-                    // own flyout so Search.TabChangedEvent doesn't trigger load options
-                    this.handler.loadOptions();
                 }
             },
             'Search.TabChangedEvent': function (event) {
@@ -321,14 +326,16 @@ Oskari.clazz.define(
          * implements BundleInstance protocol stop method
          */
         stop: function () {
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+
             const sandbox = this.sandbox;
 
             Object.keys(this.eventHandlers).forEach(eventName => {
                 sandbox.unregisterFromEventByName(this, eventName);
             });
-
-            const reqBuilder = Oskari.requestBuilder('userinterface.RemoveExtensionRequest');
-            this.sandbox.request(this, reqBuilder(this));
 
             this.sandbox.unregisterStateful(this.mediator.bundleId);
             this.sandbox.unregister(this);
@@ -362,63 +369,74 @@ Oskari.clazz.define(
                 const priority = this.tabPriority;
                 this.sandbox.request(this, reqBuilder(title, this.contentElement, priority, this.id));
             } else {
-                // add a tile and flyout if search is not present on the appsetup
-                this.__addTileAndFlyout();
+                // add a menu item if search is not present on the appsetup
+                this.registerMenuItem();
             }
         },
         renderSearch: function () {
-            getReactRoot(this.contentElement).render(
+            getReactRoot(this.contentElement).render(this.getSearchContent());
+        },
+        getSearchContent: function () {
+            return (
                 <LocaleProvider value={{ bundleKey: METADATA_BUNDLE_LOCALIZATION_ID }}>
                     <ThemeProvider>
                         <MetadataSearchContainer state={this.handler.getState()} controller={this.handler.getController()} />
                     </ThemeProvider>
-                </LocaleProvider>);
+                </LocaleProvider>
+            );
         },
-
-        /* ----------- Tile and Flyout ------------- */
-        __addTileAndFlyout: function () {
-            const request = Oskari.requestBuilder('userinterface.AddExtensionRequest')(this);
-            this.getSandbox().request(this, request);
-            // attach content to flyout when divmanazer has set up root element
-            this.plugins['Oskari.userinterface.Flyout'].getEl().append(this.contentElement);
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: this.mediator.bundleId,
+                onClose: () => this.menuItem?.onClose?.()
+            });
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
         },
-
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.layerlist.Flyout
-         * Oskari.mapframework.bundle.layerlist.Tile
-         */
-        startExtension: function () {
-            const title = this.getTitle();
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create(
-                'Oskari.userinterface.extension.DefaultTile', this, {
-                    title
-                });
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create(
-                'Oskari.userinterface.extension.DefaultFlyout', this, {
-                    title
-                });
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.flyout.close();
+            this.flyout = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
         },
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
+        createMenuItem: function () {
+            return new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 20,
+                name: this.getTitle(),
+                tooltip: this.getDescription(),
+                setActive: (isActive) => {
+                    if (!isActive) {
+                        const result = this.flyout.close();
+                        this._teardownMetaSearch();
+                        return result;
+                    }
+                    const result = this.flyout.open(this.getTitle(), this.getSearchContent());
+                    if (result === MenuItemActivationResult.OK) {
+                        this.handler.loadOptions();
+                    }
+                    return result;
+                }
+            });
         },
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+        updateFlyout: function () {
+            this.flyout?.update(this.getTitle(), this.getSearchContent());
         }
-        /* ----------- /Tile and Flyout ------------- */
     }, {
         /**
          * @property {String[]} protocol

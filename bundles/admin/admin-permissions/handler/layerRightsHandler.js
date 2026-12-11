@@ -57,7 +57,7 @@ class UIHandler extends StateHandler {
     }
 
     cancel () {
-        this.instance.closeFlyout();
+        this.instance.deactivateMenuItem();
     }
 
     setCheckAllForPermission (idList, type, enabled) {

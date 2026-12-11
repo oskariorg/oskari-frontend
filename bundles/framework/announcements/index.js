@@ -1,4 +1,4 @@
-import './instance';
+import { AnnouncementsBundleInstance } from './instance';
 
 // register create function for bundleid
-Oskari.bundle('announcements', () => Oskari.clazz.create('Oskari.framework.bundle.announcements.AnnouncementsBundleInstance'));
+Oskari.bundle('announcements', () => new AnnouncementsBundleInstance());

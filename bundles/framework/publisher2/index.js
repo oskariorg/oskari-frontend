@@ -1,4 +1,4 @@
-import './instance';
+import { PublisherBundleInstance } from './instance';
 
 // register create function for bundleid
-Oskari.bundle('publisher2', () => Oskari.clazz.create('Oskari.mapframework.bundle.publisher2.PublisherBundleInstance'));
+Oskari.bundle('publisher2', () => new PublisherBundleInstance());
