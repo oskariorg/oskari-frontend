@@ -10,17 +10,23 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
      *
      * @param {string} name        Bundle name to be used for communication with
      *                             sandbox
-     * @param {string} flyoutClazz Not used, kept only for backwards compatibility
-     * @param {string} tileClazz   Not used, kept only for backwards compatibility
-     * @param {string} viewClazz   Not used, kept only for backwards compatibility
+     * @param {string} flyoutClazz An optional class name for flyout
+     * @param {string} tileClazz   An optional class name for tile
+     * @param {string} viewClazz   An optional class name for view
      * @param {string} locale      Locale
      *
      */
     function (name, flyoutClazz, tileClazz, viewClazz, locale) {
         this.sandbox = null;
+        this.plugins = {};
         this._localization = locale;
         this.defaultConf = {
-            name: name
+            name: name,
+            tileClazz:
+                tileClazz || 'Oskari.userinterface.extension.DefaultTile',
+            flyoutClazz:
+                flyoutClazz || 'Oskari.userinterface.extension.DefaultFlyout',
+            viewClazz: viewClazz
         };
     }, {
 
@@ -92,7 +98,7 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
                 conf = me.getConfiguration(),
                 sandboxName = conf && conf.sandbox ? conf.sandbox : 'sandbox',
                 sandbox = Oskari.getSandbox(sandboxName),
-                p;
+                request;
 
             me.sandbox = sandbox;
             sandbox.register(this);
@@ -102,18 +108,11 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
                 sandbox.registerAsStateful(this.mediator.bundleId, this);
             }
 
-            me.startPlugin();
+            request = Oskari.requestBuilder(
+                'userinterface.AddExtensionRequest'
+            )(this);
 
-            for (p in me.requestHandlers) {
-                if (me.requestHandlers.hasOwnProperty(p)) {
-                    sandbox.requestHandler(p, this);
-                }
-            }
-            for (p in me.eventHandlers) {
-                if (me.eventHandlers.hasOwnProperty(p)) {
-                    sandbox.registerForEventByName(me, p);
-                }
-            }
+            sandbox.request(this, request);
 
             this.afterStart(sandbox);
         },
@@ -133,27 +132,61 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
          * BundleInstance protocol method
          */
         stop: function () {
-            var me = this,
-                sandbox = me.sandbox,
-                p;
-            /* sandbox cleanup */
-            for (p in me.eventHandlers) {
-                if (me.eventHandlers.hasOwnProperty(p)) {
-                    sandbox.unregisterFromEventByName(me, p);
-                }
-            }
-            for (p in me.requestHandlers) {
-                if (me.requestHandlers.hasOwnProperty(p)) {
-                    sandbox.removeRequestHandler(p, this);
-                }
-            }
-
-            me.stopPlugin();
+            var sandbox = this.sandbox,
+                /* sandbox cleanup */
+                request = Oskari.requestBuilder(
+                    'userinterface.RemoveExtensionRequest'
+                )(this);
+            sandbox.request(this, request);
 
             sandbox.unregisterStateful(this.mediator.bundleId);
             sandbox.unregister(this);
             this.sandbox = null;
             this.started = false;
+        },
+
+        /**
+         * @method startExtension
+         * Extension protocol method
+         */
+        startExtension: function () {
+            var me = this,
+                sandbox = me.sandbox,
+                p,
+                locFlyout,
+                locTile,
+                locView;
+
+            me.startPlugin();
+
+            for (p in me.requestHandlers) {
+                if (me.requestHandlers.hasOwnProperty(p)) {
+                    sandbox.requestHandler(p, this);
+                }
+            }
+            for (p in me.eventHandlers) {
+                if (me.eventHandlers.hasOwnProperty(p)) {
+                    sandbox.registerForEventByName(me, p);
+                }
+            }
+
+            locFlyout = Oskari.getMsg(me.getName(), 'flyout', null, null);
+            if (locFlyout && me.conf.flyoutClazz) {
+                me.plugins['Oskari.userinterface.Flyout'] =
+                    Oskari.clazz.create(me.conf.flyoutClazz, me, locFlyout);
+            }
+
+            locTile = Oskari.getMsg(me.getName(), 'tile', null, null);
+            if (locTile && me.conf.tileClazz) {
+                me.plugins['Oskari.userinterface.Tile'] =
+                    Oskari.clazz.create(me.conf.tileClazz, me, locTile);
+            }
+
+            locView = Oskari.getMsg(me.getName(), 'view', null, null);
+            if (locView && me.conf.viewClazz) {
+                me.plugins['Oskari.userinterface.View'] =
+                    Oskari.clazz.create(me.conf.viewClazz, me, locView);
+            }
         },
 
         /* hook */
@@ -164,6 +197,44 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
         /* hook */
         stopPlugin: function () {
 
+        },
+
+        /**
+         * @method stopExtension
+         * Extension protocol method
+         */
+        stopExtension: function () {
+            var me = this,
+                sandbox = me.sandbox,
+                p,
+                pluginType;
+            for (p in me.eventHandlers) {
+                if (me.eventHandlers.hasOwnProperty(p)) {
+                    sandbox.unregisterFromEventByName(me, p);
+                }
+            }
+            for (p in me.requestHandlers) {
+                if (me.requestHandlers.hasOwnProperty(p)) {
+                    sandbox.removeRequestHandler(p, this);
+                }
+            }
+            for (pluginType in me.plugins) {
+                if (me.plugins.hasOwnProperty(pluginType)) {
+                    if (pluginType) {
+                        me.plugins[pluginType] = null;
+                    }
+                }
+            }
+
+            me.stopPlugin();
+        },
+
+        /**
+         * @method getPlugins
+         * Extension protocol method
+         */
+        getPlugins: function () {
+            return this.plugins;
         },
 
         init: function () {
@@ -260,6 +331,35 @@ Oskari.clazz.define('Oskari.userinterface.extension.DefaultExtension',
          */
         getLang: function () {
             return Oskari.getLang();
+        },
+
+        /* O2 helpers */
+
+        getTile: function () {
+            return this.plugins['Oskari.userinterface.Tile'];
+        },
+
+        setTile: function (t) {
+            this.plugins['Oskari.userinterface.Tile'] = t;
+        },
+
+        setDefaultTile: function (txt) {
+            var tile = Oskari.clazz.create('Oskari.userinterface.extension.DefaultTile', this, {
+                title: txt || ''
+            });
+            this.plugins['Oskari.userinterface.Tile'] = tile;
+            return tile;
+        },
+
+        getFlyout: function () {
+            return this.plugins['Oskari.userinterface.Flyout'];
+        },
+
+        setFlyout: function (f) {
+            this.plugins['Oskari.userinterface.Flyout'] = f;
+        },
+        getView: function () {
+            return this.plugins['Oskari.userinterface.View'];
         },
 
         /* o2 helpers for notifications and requetss */
