@@ -14,7 +14,6 @@ export const AnnouncementsView = ({ handler }) => {
             <FlyoutContent
                 { ...handler.getState() }
                 toolController={handler.getToolController()}
-                controller={handler.getController()}
             />
         </LocaleProvider>
     );
