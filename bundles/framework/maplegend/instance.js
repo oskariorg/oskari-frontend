@@ -191,12 +191,15 @@ Oskari.clazz.define('Oskari.mapframework.bundle.maplegend.MapLegendBundleInstanc
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
                 setActive: (isActive) => isActive
-                    ? this.flyout.open(this.getTitle(), <MapLegendView sandbox={this.getSandbox()} />)
+                    ? this.flyout.open(this.getTitle(), this.createView())
                     : this.flyout.close()
             });
         },
         updateFlyout: function () {
-            this.flyout?.update(this.getTitle(), <MapLegendView sandbox={this.getSandbox()} />);
+            this.flyout?.update(this.getTitle(), this.createView());
+        },
+        createView: function () {
+            return <MapLegendView layers={this.getSandbox().findAllSelectedMapLayers()} />;
         },
         getPlugin: function () {
             return this.plugin;
