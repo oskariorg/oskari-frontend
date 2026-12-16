@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import { styled } from 'styled-components';
 import { Message, Switch } from 'oskari-ui';
 import { Table, getSorterFor, ToolsContainer } from 'oskari-ui/components/Table';
-import { DownloadOutlined, EditOutlined, TableOutlined } from '@ant-design/icons';
+import { DownloadOutlined, EditOutlined } from '@ant-design/icons';
 import { IconButton, DeleteButton } from 'oskari-ui/components/buttons';
 import { BUNDLE_KEY, FEATURE_EDITOR_TOOLNAME } from './constants';
 
@@ -15,13 +15,6 @@ const LayerName = styled('a')`
     display: inline-block;
     padding-left: 0.5em;
 `;
-
-// const FEATUREDATA_HANDLER_NAME = 'ShowFeatureDataRequest';
-function isFeatureDataAvailable() {
-    // hide tool for now
-    return false;
-//    return Oskari.getSandbox().hasHandler(FEATUREDATA_HANDLER_NAME);
-}
 
 export const MyFeaturesList = ({ data = [], selectedLayerIds = [], controller, loading }) => {
     const columnSettings = [
@@ -78,15 +71,6 @@ export const MyFeaturesList = ({ data = [], selectedLayerIds = [], controller, l
             render: (title, item) => {
                 return (
                     <ToolsContainer>
-                        { isFeatureDataAvailable() &&
-                            <IconButton
-                                className='t_edit'
-                                title={<Message messageKey='tab.grid.featuredata' />}
-                                icon={<TableOutlined style={ICON_STYLE} />}
-                                onClick={() => controller.openFeatureData(item.key)}
-                            />
-
-                        }
                         <IconButton
                             className='t_edit'
                             title={<Message messageKey='tab.grid.edit' />}

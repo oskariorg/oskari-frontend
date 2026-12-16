@@ -413,15 +413,6 @@ class MyFeaturesHandler extends StateHandler {
         return hasLoadedProperties || hasLoadedDescribeInfo;
     }
 
-    async openFeatureData (layerId) {
-        if (!this.sandbox.isLayerAlreadySelected(layerId)) {
-            this.addLayerToMap(layerId);
-        }
-        setTimeout(() => {
-            this.sandbox.postRequestByName('ShowFeatureDataRequest', [layerId]);
-        }, 500);
-    }
-
     refreshLayerOnMap (layerId) {
         const mapLayer = this.instance.getMapLayerService().findMapLayer(layerId);
         if (mapLayer && typeof mapLayer.setDescribeLayerStatus === 'function') {
@@ -490,8 +481,7 @@ const wrapped = controllerMixin(MyFeaturesHandler, [
     'showLayerDialog',
     'showFeatureEditorDialog',
     'closeFeatureEditorPopup',
-    'setFeatureEditorLayer',
-    'openFeatureData'
+    'setFeatureEditorLayer'
 ]);
 
 export { wrapped as MyFeaturesHandler };
