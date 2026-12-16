@@ -72,8 +72,7 @@ Oskari.registerLocalization(
                 "removeButton": "Poista",
                 "actions": "Toiminnot",
                 "createDate": "Luontiaika",
-                "contentEditor": "Muokkaa",
-                "featuredata": "Avaa kohdetiedot"
+                "contentEditor": "Muokkaa"
             },
             "confirmDeleteMsg": "Haluatko poistaa aineiston \"{name}\"?",
             "downloadTooltip": "Lataa aineisto omalle koneellesi GeoJSON-formaatissa.",

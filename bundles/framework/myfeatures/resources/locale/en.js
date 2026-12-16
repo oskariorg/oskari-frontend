@@ -73,8 +73,7 @@ Oskari.registerLocalization(
                 "removeButton": "Delete",
                 "actions": "Actions",
                 "createDate": "Created",
-                "contentEditor": "Content editor",
-                "featuredata": "Open featuredata"
+                "contentEditor": "Content editor"
             },
             "confirmDeleteMsg": "Do you want to delete the dataset \"{name}\"?",
             "downloadTooltip": "Download the dataset to your computer in the GeoJSON format.",
