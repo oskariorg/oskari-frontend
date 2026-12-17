@@ -248,17 +248,7 @@ class MapsHandler extends StateHandler {
             const req = publishMapEditorRequestBuilder(data);
             sandbox.request(this.instance, req);
         }
-        const closeFlyoutRequestBuilder = Oskari.requestBuilder(
-            'userinterface.UpdateExtensionRequest'
-        );
-        if (closeFlyoutRequestBuilder) {
-            const closeFlyoutRequest = closeFlyoutRequestBuilder(
-                this.instance,
-                'close',
-                this.instance.getName()
-            );
-            sandbox.request(this.instance.getName(), closeFlyoutRequest);
-        }
+        this.instance.deactivateMenuItem();
     }
 
     createEventHandlers () {

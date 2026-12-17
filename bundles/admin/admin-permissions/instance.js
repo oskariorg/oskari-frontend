@@ -1,5 +1,10 @@
-import './Flyout';
-import './Tile';
+import { AdminPermissionsView } from './view/AdminPermissionsView';
+import { MenuItem } from '../../framework/mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuItemFlyout';
+import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
+
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const FLYOUT_TITLE_KEY = 'flyout.title';
 
 /**
  * @class Oskari.admin.bundle.admin-layerrights.AdminLayerRightsBundleInstance
@@ -19,8 +24,11 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
     function () {
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this.loc = Oskari.getMsg.bind(null, this.getName());
+        this.adminPermissionsView = null;
+        this.flyout = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
 
         /**
@@ -68,13 +76,8 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
             this.sandbox = Oskari.getSandbox(sandboxName);
 
             this.sandbox.register(this);
-            Object.getOwnPropertyNames(this.eventHandlers).forEach(p => this.sandbox.registerForEventByName(this, p));
             // Let's extend UI
-            const reqBuilder = Oskari.requestBuilder('userinterface.AddExtensionRequest');
-            this.sandbox.request(this, reqBuilder(this));
-
-            // draw ui
-            this.createUi();
+            this.registerMenuItem();
         },
 
         /**
@@ -99,48 +102,62 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const reqBuilder = Oskari.requestBuilder('userinterface.RemoveExtensionRequest');
-            this.sandbox.request(this, reqBuilder(this));
-            Object.getOwnPropertyNames(this.eventHandlers).forEach(p => this.sandbox.unregisterFromEventByName(this, p));
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
 
             this.sandbox.unregister(this);
             this.started = false;
         },
-
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol
-         * startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.publisher.Flyout
-         * Oskari.mapframework.bundle.publisher.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] =
-                Oskari.clazz.create('Oskari.admin.bundle.admin-permissions.Flyout', this);
-            this.plugins['Oskari.userinterface.Tile'] =
-                Oskari.clazz.create('Oskari.admin.bundle.admin-permissions.Tile', this);
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.adminPermissionsView = new AdminPermissionsView(this, () => this.updateFlyout());
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: this.mediator.bundleId,
+                onClose: () => this.menuItem?.onClose?.()
+            });
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
         },
-
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol
-         * stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.flyout.close();
+            this.flyout = null;
+            this.adminPermissionsView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
         },
-
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins
-         * method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+        createMenuItem: function () {
+            return new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 100,
+                name: this.getTitle(),
+                setActive: (isActive) => {
+                    if (isActive) {
+                        return this.flyout.open(this.loc(FLYOUT_TITLE_KEY), this.adminPermissionsView.getContent());
+                    }
+                    const result = this.flyout.close();
+                    this.adminPermissionsView.reset();
+                    return result;
+                }
+            });
+        },
+        updateFlyout: function () {
+            this.flyout?.update(this.loc(FLYOUT_TITLE_KEY), this.adminPermissionsView.getContent());
         },
 
         /**
@@ -151,49 +168,11 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
             return this.loc('title');
         },
 
-        /**
-         * @method createUi
-         * (re)creates the UI for "selected layers" functionality
-         */
-        createUi: function () {
-            this.plugins['Oskari.userinterface.Flyout'].renderContent();
-        },
-        closeFlyout: function () {
-            this.getSandbox().postRequestByName('userinterface.UpdateExtensionRequest', [this, 'close']);
-        },
-        /**
-         * @method onEvent
-         * @param {Oskari.mapframework.event.Event} event a Oskari event
-         * object
-         * Event is handled forwarded to correct #eventHandlers if found
-         * or discarded if not.
-         */
-        onEvent: function (event) {
-            const handler = this.eventHandlers[event.getName()];
-            if (!handler) {
+        deactivateMenuItem: function () {
+            if (!this.mainNavigationService) {
                 return;
             }
-
-            return handler.apply(this, [event]);
-        },
-        /**
-         * @property {Object} eventHandlers
-         * @static
-         */
-        eventHandlers: {
-            /**
-             * @method userinterface.ExtensionUpdatedEvent
-             * Reset flyout when closed
-             */
-            'userinterface.ExtensionUpdatedEvent': function (event) {
-                if (event.getExtension().getName() !== this.getName()) {
-                    // not me -> do nothing
-                    return;
-                }
-                if (event.getViewState() === 'close') {
-                    this.plugins['Oskari.userinterface.Flyout'].resetFlyout();
-                }
-            }
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
         }
     }, {
 
@@ -203,8 +182,7 @@ Oskari.clazz.define('Oskari.admin.bundle.admin-permissions.AdminPermissionsBundl
          */
         protocol: [
             'Oskari.bundle.BundleInstance',
-            'Oskari.mapframework.module.Module',
-            'Oskari.userinterface.Extension'
+            'Oskari.mapframework.module.Module'
         ]
     }
 );

@@ -10,7 +10,6 @@ class UIHandler extends StateHandler {
         }
         this.isExternal = conf.isExternal;
         this.passwordRequirements = conf.requirements || {};
-        this.sandbox = Oskari.getSandbox();
         this.setState({
             activeTab: 'admin-users-tab',
             userFormState: null,
@@ -26,7 +25,6 @@ class UIHandler extends StateHandler {
                 totalCount: 0
             }
         });
-        this.eventHandlers = this.createEventHandlers();
         this.addStateListener(consumer);
     };
 
@@ -428,31 +426,6 @@ class UIHandler extends StateHandler {
         } catch (e) {
             Messaging.error(Oskari.getMsg('AdminUsers', 'roles.errors.delete'));
         }
-    }
-
-    createEventHandlers () {
-        const handlers = {
-            'userinterface.ExtensionUpdatedEvent': (event) => {
-                if (event.getExtension().getName() !== 'AdminUsers') {
-                    return;
-                }
-                if (event.getViewState() !== 'close') {
-                    this.fetchUsers();
-                    this.fetchRoles();
-                }
-            }
-        };
-        Object.getOwnPropertyNames(handlers).forEach(p => this.sandbox.registerForEventByName(this, p));
-        return handlers;
-    }
-
-    onEvent (e) {
-        var handler = this.eventHandlers[e.getName()];
-        if (!handler) {
-            return;
-        }
-
-        return handler.apply(this, [e]);
     }
 }
 

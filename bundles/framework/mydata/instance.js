@@ -1,8 +1,13 @@
-import './Tile';
-import './Flyout';
 import './service/ViewService';
 import React from 'react';
 import { Message } from 'oskari-ui';
+import { MyDataView } from './view/MyDataView';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
+
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const PROFILE_LINK_ID = 'oskari-profile-link';
 
 /**
  * @class Oskari.mapframework.bundle.mydata.MyDataBundleInstance
@@ -22,8 +27,16 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         this.core = null;
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this.viewService = null;
+        this.flyout = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
+        this.myDataView = null;
+        this.profileLink = null;
+        this.onProfileLinkClick = (event) => {
+            event.preventDefault();
+            this.openProfileTab();
+        };
     }, {
         /**
          * @static
@@ -82,7 +95,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
          * @method start
          * implements BundleInstance protocol start methdod
          */
-        'start': function () {
+        start: function () {
             var me = this;
 
             if (me.started) {
@@ -91,11 +104,11 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
 
             me.started = true;
 
-            var conf = this.conf || {};
+            const conf = this.conf || {};
             this.conf = conf;
-            var sandboxName = (conf ? conf.sandbox : null) || 'sandbox';
-            var sandbox = Oskari.getSandbox(sandboxName),
-                p;
+            const sandboxName = (conf ? conf.sandbox : null) || 'sandbox';
+            const sandbox = Oskari.getSandbox(sandboxName);
+            let p;
 
             me.sandbox = sandbox;
             this.viewService = Oskari.clazz.create('Oskari.mapframework.bundle.mydata.service.ViewService');
@@ -108,9 +121,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
             }
 
             // Let's extend UI
-            var request = Oskari.requestBuilder('userinterface.AddExtensionRequest')(this);
-
-            sandbox.request(this, request);
+            this.registerMenuItem();
 
             // draw ui
             me.createUi();
@@ -154,49 +165,89 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
          * @method stop
          * implements BundleInstance protocol stop method
          */
-        'stop': function () {
-            var sandbox = this.sandbox(),
-                p;
+        stop: function () {
+            const sandbox = this.sandbox;
+            let p;
             for (p in this.eventHandlers) {
-                if (this.eventHandlers.hasOwnProperty(p)) {
+                if (Object.prototype.hasOwnProperty.call(this.eventHandlers, p)) {
                     sandbox.unregisterFromEventByName(this, p);
                 }
             }
 
-            var request = Oskari.requestBuilder('userinterface.RemoveExtensionRequest')(this);
-
-            sandbox.request(this, request);
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.profileLink?.removeEventListener('click', this.onProfileLinkClick);
+            this.profileLink = null;
 
             this.sandbox.unregister(this);
             this.started = false;
         },
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.mydata.Flyout
-         * Oskari.mapframework.bundle.mydata.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create('Oskari.mapframework.bundle.mydata.Flyout', this);
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create('Oskari.mapframework.bundle.mydata.Tile', this);
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.myDataView = new MyDataView(this, () => this.updateFlyout());
+            this.myDataView.start();
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: this.mediator.bundleId,
+                onClose: () => this.menuItem?.onClose?.()
+            });
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.flyout.close();
+            this.flyout = null;
+            this.myDataView.stop();
+            this.myDataView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
         },
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+        getMainNavigationService: function () {
+            return this.mainNavigationService;
+        },
+        createMenuItem: function () {
+            return new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 80,
+                name: this.getTitle(),
+                tooltip: this.getDescription(),
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.myDataView.getContent())
+                    : this.flyout.close()
+            });
+        },
+        updateFlyout: function () {
+            this.flyout?.update(this.getTitle(), this.myDataView.getContent());
+        },
+        /** Opens the personal data flyout in the configured navigation. */
+        activateMenuItem: function () {
+            const service = this.getMainNavigationService();
+            if (!service) {
+                return;
+            }
+            return service.setActive(this.menuItem.getMenuItemId(), true);
+        },
+        deactivateMenuItem: function () {
+            const service = this.getMainNavigationService();
+            if (!service) {
+                return;
+            }
+            return service.setActive(this.menuItem.getMenuItemId(), false);
         },
         /**
          * @method getTitle
@@ -217,8 +268,16 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
          * (re)creates the UI for "personal data" functionality
          */
         createUi: function () {
-            this.plugins['Oskari.userinterface.Flyout'].createUi();
-            this.plugins['Oskari.userinterface.Tile'].refresh();
+            this.profileLink?.removeEventListener('click', this.onProfileLinkClick);
+            this.profileLink = document.getElementById(PROFILE_LINK_ID);
+            this.profileLink?.addEventListener('click', this.onProfileLinkClick);
+        },
+        openProfileTab: function () {
+            if (!this.myDataView) {
+                return;
+            }
+            this.activateMenuItem();
+            this.myDataView.selectAccountTab();
         },
         /**
          * @static
@@ -229,10 +288,10 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
         __guidedTourDelegateTemplate: {
             priority: 40,
             show: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', 'MyData']);
+                this.activateMenuItem();
             },
             hide: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', 'MyData']);
+                this.deactivateMenuItem();
             },
             getTitle: function () {
                 return Oskari.getMsg(this.getName(), 'guidedTour.title');
@@ -245,12 +304,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
                 return [
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.openLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', 'MyData']),
+                        onClick: () => me.activateMenuItem(),
                         visible: false
                     },
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.closeLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', 'MyData']),
+                        onClick: () => me.deactivateMenuItem(),
                         visible: true
                     }
                 ];
@@ -298,5 +357,5 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mydata.MyDataBundleInstance',
          * @property {String[]} protocol
          * @static
          */
-        'protocol': ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module', 'Oskari.userinterface.Extension']
+        'protocol': ['Oskari.bundle.BundleInstance', 'Oskari.mapframework.module.Module']
     });
