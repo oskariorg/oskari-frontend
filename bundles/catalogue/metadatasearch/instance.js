@@ -13,7 +13,6 @@ import { MenuItemFlyout } from '../../framework/mainnavigation/component/MenuIte
 import { MenuItemActivationResult } from '../../framework/mainnavigation/component/MenuItemActivationResult';
 
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
-const SEARCH_EXTENSION_NAME = 'Search';
 
 /**
  * @class Oskari.mapframework.bundle.metadatasearch.MetadataSearchBundleInstance
@@ -187,19 +186,6 @@ Oskari.clazz.define(
                 this.handler.getController().updateCoverageFeature(JSON.stringify(coverageFeature));
             },
 
-            'userinterface.ExtensionUpdatedEvent': function (event) {
-                const isShown = event.getViewState() !== 'close';
-                const name = event.getExtension().getName();
-
-                // ExtensionUpdateEvents are fired a lot, only let metadatacatalogue extension event to be handled when enabled
-                if (name !== SEARCH_EXTENSION_NAME) {
-                    // wasn't me or disabled -> do nothing
-                    return;
-                }
-                if ((!isShown && this.drawCoverage === false) || event.getViewState() === 'close') {
-                    this._teardownMetaSearch();
-                }
-            },
             'Search.TabChangedEvent': function (event) {
                 if (event.getNewTabId() !== this.id) {
                     this._teardownMetaSearch();

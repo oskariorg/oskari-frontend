@@ -15,6 +15,7 @@ import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemAc
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const DEFAULT_VIEW_CLASS = 'Oskari.mapframework.bundle.search.DefaultView';
 const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
+const TAB_CHANGED_EVENT = 'Search.TabChangedEvent';
 
 /**
  * @class Oskari.mapframework.bundle.search.SearchBundleInstance
@@ -246,9 +247,16 @@ Oskari.clazz.define(
                 sortOrder: 10,
                 name: this.getTitle(),
                 tooltip: this.getDescription(),
-                setActive: (isActive) => isActive
-                    ? this.flyout.open(this.getTitle(), this.searchView.getContent())
-                    : this.flyout.close()
+                setActive: (isActive) => {
+                    if (isActive) {
+                        return this.flyout.open(this.getTitle(), this.searchView.getContent());
+                    }
+                    const result = this.flyout.close();
+                    if (result === MenuItemActivationResult.OK) {
+                        this.sandbox.notifyAll(Oskari.eventBuilder(TAB_CHANGED_EVENT)(this.searchView.activeTab, null));
+                    }
+                    return result;
+                }
             });
         },
         updateFlyout: function () {
