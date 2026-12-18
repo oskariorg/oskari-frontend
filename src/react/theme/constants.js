@@ -7,6 +7,17 @@ export const DEFAULT_COLORS = {
     SLIDER_BG: '#0091ff',
     SLIDER_HOVER: '#003fc3'
 };
+export const MAIN_NAVIGATION_DEFAULT_COLORS = {
+    ITEM_BG: 'linear-gradient(#30302e, #2a2a2c)',
+    ITEM_HOVER_BG: 'linear-gradient(#40403e, #3a3a3c)',
+    ITEM_TEXT: '#fff',
+    ITEM_BORDER_TOP: '#484846',
+    ITEM_HOVER_BORDER_TOP: '#585856',
+    ITEM_BORDER_BOTTOM: '#212121',
+    ACTIVE_BG: '#fff',
+    ACTIVE_TEXT: '#333438',
+    ACTIVE_HOVER_BORDER_TOP: '#484846'
+};
 export const DEFAULT_FONT = 'arial';
 
 export const FONTS = [
