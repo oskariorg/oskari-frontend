@@ -37,6 +37,7 @@ const MAP_CONTAINER_EL_CLASS_FOR_STYLING = 'oskari-map-container-el';
 const MAP_IMPL_EL_CLASS_FOR_STYLING = 'oskari-map-impl-el';
 
 const APP_EMBEDDED_CLASS = 'published';
+const NAVIGATION_EL_TAG = 'nav';
 const getBodyTag = () => document.getElementsByTagName('body')[0];
 
 let rootEl;
@@ -137,7 +138,21 @@ const isNavigationVisible = () => {
 };
 
 const getNavigationEl = () => {
-    return [...Oskari.dom.getRootEl().children].find(c => c.localName === 'nav');
+    return [...Oskari.dom.getRootEl().children].find(c => c.localName === NAVIGATION_EL_TAG);
+};
+
+const getNavigationContainerEl = (selector) => {
+    const elementBySelector = selector ? document.querySelector(selector) : null;
+    if (elementBySelector) {
+        return elementBySelector;
+    }
+    const navEl = getNavigationEl() || document.querySelector(NAVIGATION_EL_TAG);
+    if (navEl) {
+        return navEl;
+    }
+    const createdNavEl = document.createElement(NAVIGATION_EL_TAG);
+    getRootEl().prepend(createdNavEl);
+    return createdNavEl;
 };
 
 const setMenuScrollIndicator = () => {
@@ -188,6 +203,7 @@ export const DOMHelper = {
     showNavigation,
     isNavigationVisible,
     getNavigationEl,
+    getNavigationContainerEl,
     setMenuScrollIndicator,
     APP_EMBEDDED_CLASS
 };

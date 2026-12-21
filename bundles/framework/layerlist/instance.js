@@ -1,5 +1,3 @@
-import './Tile';
-import './Flyout';
 import './service/layerlist';
 import './service/LayerListToolingService';
 import './request/ShowFilteredLayerListRequest';
@@ -8,8 +6,14 @@ import './request/AddLayerListFilterRequest';
 import './request/AddLayerListFilterRequestHandler';
 import React from 'react';
 import { Message } from 'oskari-ui';
+import { LayerListView } from './view/LayerListView';
+import { MenuItem } from '../mainnavigation/component/MenuItem';
+import { MenuItemFlyout } from '../mainnavigation/component/MenuItemFlyout';
+import { MenuItemActivationResult } from '../mainnavigation/component/MenuItemActivationResult';
 
+const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 const FILTER_NEWEST_COUNT = 20;
+const FLYOUT_PADDING = '0em 1.5em 1.5em 1.75em';
 
 /**
  * @class Oskari.mapframework.bundle.layerlist.LayerListBundleInstance
@@ -29,8 +33,11 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
     function () {
         this.sandbox = null;
         this.started = false;
-        this.plugins = {};
         this.localization = null;
+        this.layerListView = null;
+        this.flyout = null;
+        this.mainNavigationService = null;
+        this.menuItem = null;
     }, {
         /**
          * @static
@@ -110,12 +117,13 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
             this._registerFilterButtons(layerlistService);
 
             // Let's extend UI
-            const request = Oskari.requestBuilder('userinterface.AddExtensionRequest')(this);
-            sandbox.request(this, request);
+            this.registerMenuItem();
 
             // create and register request handlers
-            const reqHandler = Oskari.clazz.create('Oskari.mapframework.bundle.layerlist.request.ShowFilteredLayerListRequestHandler', sandbox, this);
-            sandbox.requestHandler('ShowFilteredLayerListRequest', reqHandler);
+            if (this.layerListView) {
+                const reqHandler = Oskari.clazz.create('Oskari.mapframework.bundle.layerlist.request.ShowFilteredLayerListRequestHandler', sandbox, this);
+                sandbox.requestHandler('ShowFilteredLayerListRequest', reqHandler);
+            }
 
             const reqHandlerAddLayerListFilter = Oskari.clazz.create('Oskari.mapframework.bundle.layerlist.request.AddLayerListFilterRequestHandler', sandbox, this);
             sandbox.requestHandler('AddLayerListFilterRequest', reqHandlerAddLayerListFilter);
@@ -134,7 +142,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
 
             // Skip events, if internally linked layer
             if (typeof event.getMapLayer === 'function' && event.getMapLayer().isLinkedLayer()) {
-                this.plugins['Oskari.userinterface.Tile'].refresh();
+                this.refreshLayerCount();
                 return;
             }
 
@@ -152,7 +160,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
              * Calls flyouts handleLayerSelectionChanged() method
              */
             AfterMapLayerRemoveEvent: function (event) {
-                this.plugins['Oskari.userinterface.Tile'].refresh();
+                this.refreshLayerCount();
             },
             /**
              * @method AfterMapLayerAddEvent
@@ -161,7 +169,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
              * Calls flyouts handleLayerSelectionChanged() method
              */
             AfterMapLayerAddEvent: function (event) {
-                this.plugins['Oskari.userinterface.Tile'].refresh();
+                this.refreshLayerCount();
             },
             /**
              * @method AfterRearrangeSelectedMapLayerEvent
@@ -172,11 +180,11 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
             AfterRearrangeSelectedMapLayerEvent: function (event) {
                 if (event._creator !== this.getName()) {
                     // Layer order has been changed by someone else, resort layers
-                    this.plugins['Oskari.userinterface.Tile'].refresh();
+                    this.refreshLayerCount();
                 }
             },
             UIChangeEvent: function () {
-                this.getSandbox().postRequestByName('userinterface.UpdateExtensionRequest', [this, 'close']);
+                this.deactivateMenuItem();
             }
         },
         /**
@@ -199,43 +207,82 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
          * implements BundleInstance protocol stop method
          */
         stop: function () {
-            const sandbox = this.sandbox();
-
-            const request = Oskari.requestBuilder('userinterface.RemoveExtensionRequest')(this);
-            sandbox.request(this, request);
+            const result = this.unregisterMenuItem();
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
 
             this.sandbox.unregister(this);
             this.started = false;
         },
-        /**
-         * @method startExtension
-         * implements Oskari.userinterface.Extension protocol startExtension method
-         * Creates a flyout and a tile:
-         * Oskari.mapframework.bundle.layerlist.Flyout
-         * Oskari.mapframework.bundle.layerlist.Tile
-         */
-        startExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = Oskari.clazz.create(
-                'Oskari.mapframework.bundle.layerlist.Flyout', this);
-            this.plugins['Oskari.userinterface.Tile'] = Oskari.clazz.create(
-                'Oskari.mapframework.bundle.layerlist.Tile', this, this.getLocalization());
+        registerMenuItem: function () {
+            this.mainNavigationService = this.getSandbox().getService(MAIN_NAVIGATION_SERVICE);
+            if (!this.mainNavigationService) {
+                Oskari.log(this.getName()).warn('MainNavigationService not found, bundle is not added to navigation');
+                return;
+            }
+            this.layerListView = this.createLayerListView();
+            this.flyout = new MenuItemFlyout({
+                extension: this,
+                service: this.mainNavigationService,
+                id: this.mediator.bundleId,
+                padding: FLYOUT_PADDING,
+                onClose: () => this.menuItem?.onClose?.()
+            });
+            this.menuItem = this.createMenuItem();
+            this.mainNavigationService.addMenuItem(this.menuItem);
         },
-        /**
-         * @method stopExtension
-         * implements Oskari.userinterface.Extension protocol stopExtension method
-         * Clears references to flyout and tile
-         */
-        stopExtension: function () {
-            this.plugins['Oskari.userinterface.Flyout'] = null;
-            this.plugins['Oskari.userinterface.Tile'] = null;
+        unregisterMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return MenuItemActivationResult.OK;
+            }
+            const result = this.mainNavigationService.removeMenuItem(this.menuItem.getMenuItemId());
+            if (result !== MenuItemActivationResult.OK) {
+                return result;
+            }
+            this.flyout.close();
+            this.flyout = null;
+            this.layerListView.stop();
+            this.layerListView = null;
+            this.menuItem = null;
+            this.mainNavigationService = null;
+            return result;
         },
-        /**
-         * @method getPlugins
-         * implements Oskari.userinterface.Extension protocol getPlugins method
-         * @return {Object} references to flyout and tile
-         */
-        getPlugins: function () {
-            return this.plugins;
+        createLayerListView: function () {
+            return new LayerListView(this, () => this.updateFlyout());
+        },
+        createMenuItem: function () {
+            return new MenuItem({
+                bundleId: this.mediator.bundleId,
+                sortOrder: 30,
+                name: this.getTitle(),
+                tooltip: this.getDescription(),
+                badge: this.sandbox.findAllSelectedMapLayers().length,
+                setActive: (isActive) => isActive
+                    ? this.flyout.open(this.getTitle(), this.layerListView.getContent())
+                    : this.flyout.close()
+            });
+        },
+        updateFlyout: function () {
+            this.flyout?.update(this.getTitle(), this.layerListView.getContent());
+        },
+        activateMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return;
+            }
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), true);
+        },
+        deactivateMenuItem: function () {
+            if (!this.mainNavigationService) {
+                return;
+            }
+            return this.mainNavigationService.setActive(this.menuItem.getMenuItemId(), false);
+        },
+        refreshLayerCount: function () {
+            if (!this.mainNavigationService) {
+                return;
+            }
+            this.mainNavigationService.setBadge(this.menuItem.getMenuItemId(), this.sandbox.findAllSelectedMapLayers().length);
         },
         /**
          * @method getTitle
@@ -251,13 +298,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
         getDescription: function () {
             return Oskari.getMsg(this.getName(), 'desc');
         },
-        /**
-         * @method createUi
-         * (re)creates the UI for "all layers" functionality
-         */
-        createUi: function () {
-            this.plugins['Oskari.userinterface.Tile'].refresh();
-        },
 
         /**
          * @static
@@ -268,10 +308,10 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
         __guidedTourDelegateTemplate: {
             priority: 20,
             show: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', this.getName()]);
+                this.activateMenuItem();
             },
             hide: function () {
-                this.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', this.getName()]);
+                this.deactivateMenuItem();
             },
             getTitle: function () {
                 return Oskari.getMsg(this.getName(), 'guidedTour.title');
@@ -284,12 +324,12 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
                 return [
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.openLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'attach', me.getName()]),
+                        onClick: () => me.activateMenuItem(),
                         visible: false
                     },
                     {
                         title: Oskari.getMsg(this.getName(), 'guidedTour.closeLink'),
-                        onClick: () => me.sandbox.postRequestByName('userinterface.UpdateExtensionRequest', [null, 'close', me.getName()]),
+                        onClick: () => me.deactivateMenuItem(),
                         visible: true
                     }
                 ];
@@ -356,8 +396,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.layerlist.LayerListBundleInstanc
          */
         protocol: [
             'Oskari.bundle.BundleInstance',
-            'Oskari.mapframework.module.Module',
-            'Oskari.userinterface.Extension'
+            'Oskari.mapframework.module.Module'
         ]
     }
 );

@@ -1,5 +1,5 @@
 import { Messaging } from 'oskari-ui/util';
-import { LAYER_ID } from '../constants';
+import { LAYER_ID, BUNDLE_KEY } from '../constants';
 import { getRegionsets } from '../helper/ConfigHelper';
 import { getRegions } from '../helper/RegionsHelper';
 import { getDataByRegions } from '../helper/StatisticsHelper';
@@ -77,17 +77,16 @@ Oskari.clazz.define('Oskari.statistics.statsgrid.RegionsetViewer', function (ins
     },
     /** **** PRIVATE METHODS ******/
     _viewRegions: async function (classification, classifiedData, dataByRegions, highlightRegionId) {
-        const locale = this.instance.getLocalization();
         try {
             const { regionset } = this.stateHandler.getState();
             const regions = getRegions(regionset);
             if (regions.length === 0) {
-                Messaging.error(locale.errors.regionsDataIsEmpty);
+                Messaging.error(Oskari.getMsg(BUNDLE_KEY, 'errors.regionsDataIsEmpty'));
                 return;
             }
             this._addRegionFeatures(classification, classifiedData, regions, dataByRegions, highlightRegionId);
         } catch (error) {
-            Messaging.error(locale.errors.regionsDataError);
+            Messaging.error(Oskari.getMsg(BUNDLE_KEY, 'errors.regionsDataError'));
         }
     },
     _addRegionFeatures: function (classification, classifiedData, regions, dataByRegions, highlightRegionId) {

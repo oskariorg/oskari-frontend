@@ -8,7 +8,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.search.event.TabChangedEvent',
  * @method create called automatically on construction
  * @static
  * @param {String} previousTabId id of closed tab
- * @param {String} newTabId id of opened tab
+ * @param {String} newTabId id of opened tab, null when the search flyout is closed
  */
     function (previousTabId, newTabId) {
         this._previousTabId = previousTabId;
