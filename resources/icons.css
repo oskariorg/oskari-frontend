@@ -1238,47 +1238,7 @@
     background-position: -3770px 0px !important;
 }
 
-.myplaces-area {
-    width: 28px;
-    height: 28px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -3805px 0px !important;
-}
-
-.myplaces-draw-area-dark {
-    width: 32px;
-    height: 32px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -3833px 0px !important;
-}
-
-.myplaces-draw-area-light {
-    width: 32px;
-    height: 32px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -3865px 0px !important;
-}
-
-.myplaces-draw-line-dark {
-    width: 32px;
-    height: 32px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -3897px 0px !important;
-}
-
-.myplaces-draw-line-light {
-    width: 32px;
-    height: 32px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -3929px 0px !important;
-}
-
-.myplaces-draw-point-dark {
+.myfeatures-draw-point-dark {
     width: 32px;
     height: 32px;
     background-image: url('icons.png') !important;
@@ -1286,28 +1246,12 @@
     background-position: -3961px 0px !important;
 }
 
-.myplaces-draw-point-light {
+.myfeatures-draw-point-light {
     width: 32px;
     height: 32px;
     background-image: url('icons.png') !important;
     background-repeat: no-repeat !important;
     background-position: -3993px 0px !important;
-}
-
-.myplaces-line {
-    width: 28px;
-    height: 28px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -4025px 0px !important;
-}
-
-.myplaces-point {
-    width: 28px;
-    height: 28px;
-    background-image: url('icons.png') !important;
-    background-repeat: no-repeat !important;
-    background-position: -4053px 0px !important;
 }
 
 .refresh {

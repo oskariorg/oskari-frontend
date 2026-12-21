@@ -212,7 +212,6 @@ Oskari.registerLocalization({
             'wfs': 'Kartlager i vektorformat',
             'vector': 'Kartlager i vektorformat',
             'userlayer': 'Egen datamängd',
-            'myplaces': 'Mitt kartlager',
             'analysislayer': 'Min analys',
             'tiles3d': '3D kartlager'
         },

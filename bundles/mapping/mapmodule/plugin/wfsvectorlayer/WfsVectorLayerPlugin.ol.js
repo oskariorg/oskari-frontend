@@ -38,7 +38,7 @@ export class WfsVectorLayerPlugin extends AbstractVectorLayerPlugin {
     /**
      * Registers layer type to be handled by this layer plugin.
      *
-     * @param {String} layertype for ex. "MYPLACES"
+     * @param {String} layertype for ex. "USERLAYER"
      * @param {String} modelClass layer model class name
      * @param {Object} modelBuilder layer model builder instance
      * @param {Object} eventHandlers
