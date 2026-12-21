@@ -21,7 +21,7 @@ import '../../mapping/mapmodule/publisher/tools';
 
 const MENU_ITEM_TITLE_KEY = 'tile.title';
 const FLYOUT_TITLE_KEY = 'flyout.title';
-const EVENT_NAMES = ['Publisher.MapPublishedEvent'];
+const MAP_PUBLISHED_EVENT = 'Publisher.MapPublishedEvent';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
 
 /**
@@ -46,30 +46,6 @@ export class PublisherBundleInstance extends BasicBundleInstance {
         this.flyout = null;
         this.mainNavigationService = null;
         this.menuItem = null;
-        this.eventHandlers = {
-            /**
-             * @method Publisher.MapPublishedEvent
-             * @param {Oskari.mapframework.bundle.publisher.event.MapPublishedEvent} event
-             */
-            'Publisher.MapPublishedEvent': (event) => {
-                const view = {
-                    published: true,
-                    url: event.getUrl(),
-                    metadata: {
-                        size: {
-                            width: event.getWidth(),
-                            height: event.getHeight()
-                        }
-                    }
-                };
-                const onClose = () => {
-                    this.snippet?.close();
-                    this.snippet = null;
-                };
-                this.snippet = showSnippetPopup(view, onClose);
-                this.setPublishMode(false);
-            }
-        };
         /**
          * @property guidedTourDelegateTemplate
          * Delegate object given to guided tour bundle instance. Handles content & actions of guided tour popup.
@@ -125,9 +101,28 @@ export class PublisherBundleInstance extends BasicBundleInstance {
         if (this.conf?.stateful === true) {
             sandbox.registerAsStateful(this.mediator.bundleId, this);
         }
-        EVENT_NAMES.forEach((eventName) => this.on(eventName, this.eventHandlers[eventName]));
+        this.on(MAP_PUBLISHED_EVENT, (event) => this.onMapPublished(event));
         this.registerMenuItem();
         this.afterStart(sandbox);
+    }
+
+    onMapPublished (event) {
+        const view = {
+            published: true,
+            url: event.getUrl(),
+            metadata: {
+                size: {
+                    width: event.getWidth(),
+                    height: event.getHeight()
+                }
+            }
+        };
+        const onClose = () => {
+            this.snippet?.close();
+            this.snippet = null;
+        };
+        this.snippet = showSnippetPopup(view, onClose);
+        this.setPublishMode(false);
     }
 
     stop () {
