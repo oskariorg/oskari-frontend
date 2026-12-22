@@ -20,15 +20,15 @@ const MenuItemContainer = styled('div')`
     margin: 0;
     padding: 0;
     width: 100%;
-    min-height: 2.214286em;
+    min-height: 2.2em;
     border: 0;
-    border-top: 0.071429em solid ${({ $theme }) => $theme.getItemBorderTopColor()};
-    border-bottom: 0.071429em solid ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemBorderBottomColor()};
+    border-top: 0.1em solid ${({ $theme }) => $theme.getItemBorderTopColor()};
+    border-bottom: 0.1em solid ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemBorderBottomColor()};
     background: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemBackground()};
     color: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveTextColor() : $theme.getItemTextColor()};
     font: inherit;
     font-size: 0.875rem;
-    line-height: 1.214286em;
+    line-height: 1.2em;
     text-align: left;
     cursor: pointer;
 
@@ -40,12 +40,12 @@ const MenuItemContainer = styled('div')`
 
 const Title = styled('span')`
     display: inline-block;
-    margin: 0.6364em 0 0.6364em 1.4545em;
+    margin: 0.6em 0 0.6em 1.5em;
     padding: 0;
-    width: 10.1818em;
+    width: 10em;
     max-width: calc(100% - 4em);
     font-weight: bold;
-    font-size: 0.785714em;
+    font-size: 0.8em;
     text-transform: uppercase;
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -58,13 +58,13 @@ const StyledBadge = styled(Badge)`
     align-items: center;
     justify-content: center;
     box-sizing: content-box;
-    min-width: 1.8182em;
-    height: 1.7273em;
-    margin: 0.5455em 0.5em 0.0909em 0.0909em;
-    padding: 0.0909em;
-    font-size: 0.785714em;
+    min-width: 1.8em;
+    height: 1.7em;
+    margin: 0.5em 0.5em 0.1em 0.1em;
+    padding: 0.1em;
+    font-size: 0.8em;
     font-weight: bold;
-    line-height: 1.7273em;
+    line-height: 1.7em;
     text-align: center;
     animation-name: ${BadgeBlink};
     animation-duration: 1s;
@@ -75,7 +75,7 @@ const StyledBadge = styled(Badge)`
     }
 
     ${MenuItemContainer}[aria-pressed='true'] & .ant-badge-count {
-        outline: 0.0909em solid ${({ $theme }) => $theme.getActiveBackground()};
+        outline: 0.1em solid ${({ $theme }) => $theme.getActiveBackground()};
     }
 `;
 
