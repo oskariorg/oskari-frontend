@@ -108,7 +108,10 @@ export class PublisherBundleInstance extends BasicBundleInstance {
         if (this.conf?.stateful === true) {
             sandbox.registerAsStateful(this.mediator.bundleId, this);
         }
-        this.on(MAP_PUBLISHED_EVENT, (event) => this.onMapPublished(event));
+        this.on(MAP_PUBLISHED_EVENT, (event) => {
+            this.showHtmlSnippet(event.getUrl(), event.getWidth(), event.getHeight());
+            this.setPublishMode(false);
+        });
         this.registerMenuItem();
         this.service = new PublisherService(this);
         this.registerPublishableLayerFilter();
@@ -117,14 +120,14 @@ export class PublisherBundleInstance extends BasicBundleInstance {
         this.registerForGuidedTour();
     }
 
-    onMapPublished (event) {
+    showHtmlSnippet (url, width, height) {
         const view = {
             published: true,
-            url: event.getUrl(),
+            url,
             metadata: {
                 size: {
-                    width: event.getWidth(),
-                    height: event.getHeight()
+                    width,
+                    height
                 }
             }
         };
@@ -133,7 +136,6 @@ export class PublisherBundleInstance extends BasicBundleInstance {
             this.snippet = null;
         };
         this.snippet = showSnippetPopup(view, onClose);
-        this.setPublishMode(false);
     }
 
     stop () {
