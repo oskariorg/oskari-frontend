@@ -23,6 +23,13 @@ const MENU_ITEM_TITLE_KEY = 'tile.title';
 const FLYOUT_TITLE_KEY = 'flyout.title';
 const MAP_PUBLISHED_EVENT = 'Publisher.MapPublishedEvent';
 const MAIN_NAVIGATION_SERVICE = 'Oskari.mapframework.bundle.mainnavigation.service.MainNavigationService';
+const MAP_LAYER_SERVICE = 'Oskari.mapframework.service.MapLayerService';
+const LAYERLIST_SERVICE = 'Oskari.mapframework.service.LayerlistService';
+const PUBLISH_MAP_EDITOR_REQUEST = 'Publisher.PublishMapEditorRequest';
+const PUBLISH_MAP_EDITOR_REQUEST_HANDLER = 'Oskari.mapframework.bundle.publisher.request.PublishMapEditorRequestHandler';
+const PUBLISHABLE_FILTER_ID = 'publishable';
+const EDIT_PUBLISHED_PARAM = 'editPublished';
+const APP_START_EVENT = 'app.start';
 
 /**
  * @class Oskari.mapframework.bundle.publisher2.PublisherBundleInstance
@@ -103,7 +110,11 @@ export class PublisherBundleInstance extends BasicBundleInstance {
         }
         this.on(MAP_PUBLISHED_EVENT, (event) => this.onMapPublished(event));
         this.registerMenuItem();
-        this.afterStart(sandbox);
+        this.service = new PublisherService(this);
+        this.registerPublishableLayerFilter();
+        this.openPublishedMapFromUrl();
+        this.registerRequestHandlers();
+        this.registerForGuidedTour();
     }
 
     onMapPublished (event) {
@@ -192,61 +203,62 @@ export class PublisherBundleInstance extends BasicBundleInstance {
     }
 
     /**
-     * @method afterStart
+     * Adds publishable filter and its button to layerlist if user is logged in
      */
-    afterStart () {
+    registerPublishableLayerFilter () {
+        if (!Oskari.user().isLoggedIn()) {
+            return;
+        }
         const sandbox = this.getSandbox();
-        this.service = new PublisherService(this);
+        sandbox.getService(MAP_LAYER_SERVICE).registerLayerFilter(PUBLISHABLE_FILTER_ID, hasPublishRight);
 
-        // Let's add publishable filter to layerlist if user is logged in
-        if (Oskari.user().isLoggedIn()) {
-            const mapLayerService = Oskari.getSandbox().getService('Oskari.mapframework.service.MapLayerService');
-            mapLayerService.registerLayerFilter('publishable', hasPublishRight);
-
-            // Add layerlist filter button
-            const layerlistService = Oskari.getSandbox().getService('Oskari.mapframework.service.LayerlistService');
-            if (layerlistService) {
-                layerlistService.registerLayerlistFilterButton(
-                    this.loc('layerFilter.buttons.publishable'),
-                    this.loc('layerFilter.tooltips.publishable'),
-                    {
-                        active: 'layer-publishable',
-                        deactive: 'layer-publishable-disabled'
-                    },
-                    'publishable');
-            }
+        const layerlistService = sandbox.getService(LAYERLIST_SERVICE);
+        if (layerlistService) {
+            layerlistService.registerLayerlistFilterButton(
+                this.loc('layerFilter.buttons.publishable'),
+                this.loc('layerFilter.tooltips.publishable'),
+                {
+                    active: 'layer-publishable',
+                    deactive: 'layer-publishable-disabled'
+                },
+                PUBLISHABLE_FILTER_ID);
         }
+    }
 
-        // check from url parameters if publisher should be opened to edit some specific view.
-        const uuid = Oskari.util.getRequestParam('editPublished');
-        if (uuid) {
-            // Create an info popup. Opening publisher might take a while since we have to wait for the map layers to load.
-            const infoDialogControls = this._showOpeningPublisherMsg();
-            // Send request on app start
-            Oskari.on('app.start', () => {
-                if (Oskari.user().isLoggedIn()) {
-                    const cb = data => this._openPublisherOnStart(infoDialogControls, data);
-                    this.getService().fetchAppSetup(uuid, cb);
-                } else {
-                    infoDialogControls?.close();
-                    this._showOpeningPublisherErrorMsg('login');
-                }
-            });
-        }
-        // create and register request handler
-        const reqHandler = Oskari.clazz.create('Oskari.mapframework.bundle.publisher.request.PublishMapEditorRequestHandler', this);
-        sandbox.requestHandler('Publisher.PublishMapEditorRequest', reqHandler);
-
-        this._registerForGuidedTour();
+    registerRequestHandlers () {
+        const reqHandler = Oskari.clazz.create(PUBLISH_MAP_EDITOR_REQUEST_HANDLER, this);
+        this.getSandbox().requestHandler(PUBLISH_MAP_EDITOR_REQUEST, reqHandler);
     }
 
     /**
-     * @private @method _openPublisherOnStart
+     * Checks from url parameters if publisher should be opened to edit some specific view.
+     */
+    openPublishedMapFromUrl () {
+        const uuid = Oskari.util.getRequestParam(EDIT_PUBLISHED_PARAM);
+        if (!uuid) {
+            return;
+        }
+        // Create an info popup. Opening publisher might take a while since we have to wait for the map layers to load.
+        const infoDialogControls = this.showOpeningPublisherMsg();
+        // Send request on app start
+        Oskari.on(APP_START_EVENT, () => {
+            if (Oskari.user().isLoggedIn()) {
+                const cb = (data) => this.openPublisherOnStart(infoDialogControls, data);
+                this.getService().fetchAppSetup(uuid, cb);
+            } else {
+                infoDialogControls?.close();
+                this.showOpeningPublisherErrorMsg('login');
+            }
+        });
+    }
+
+    /**
+     * @private @method openPublisherOnStart
      * Function waits for required layers to load and opens the publisher.
      * @param {Object} infoDialogControls
      * @param {Object} data to edit
      */
-    _openPublisherOnStart (infoDialogControls, data) {
+    openPublisherOnStart (infoDialogControls, data) {
         // Opening on startup
         // Check that the data contains selected layers configuration
         const selectedLayers = data?.configuration?.mapfull?.state?.selectedLayers || [];
@@ -254,10 +266,10 @@ export class PublisherBundleInstance extends BasicBundleInstance {
 
         if (!layerIds.length) {
             infoDialogControls?.close();
-            this._showOpeningPublisherErrorMsg();
+            this.showOpeningPublisherErrorMsg();
             return;
         }
-        const mapLayerService = this.getSandbox().getService('Oskari.mapframework.service.MapLayerService');
+        const mapLayerService = this.getSandbox().getService(MAP_LAYER_SERVICE);
         const timeoutInMillis = 1000; // one second;
         const maxTries = 30;
         let numTries = 0;
@@ -277,7 +289,7 @@ export class PublisherBundleInstance extends BasicBundleInstance {
             if (numTries === maxTries) {
                 clearInterval(intervalId);
                 infoDialogControls?.close();
-                this._showOpeningPublisherErrorMsg();
+                this.showOpeningPublisherErrorMsg();
             }
         }, timeoutInMillis);
     }
@@ -322,7 +334,7 @@ export class PublisherBundleInstance extends BasicBundleInstance {
                 this.getSandbox().notifyAll(eventBuilder(this.mediator.bundleId));
             }
             if (data.uuid) {
-                this._showEditNotification();
+                this.showEditNotification();
             }
             // stop & store plugins before creating publisher handlers
             this.getService().setPublishModeImpl(true, data);
@@ -394,38 +406,38 @@ export class PublisherBundleInstance extends BasicBundleInstance {
     }
 
     /**
-     * @method _showEditNotification
+     * @method showEditNotification
      * Shows notification that the user starts editing an existing published map
      * @private
      */
-    _showEditNotification () {
+    showEditNotification () {
         return showInfoPopup('edit.popup.title', 'edit.popup.msg', { fadeout: true });
     }
 
     /**
-     * @private @method _showOpeningPublisherMsg
+     * @private @method showOpeningPublisherMsg
      * Notify user that we are getting ready to open his map view for editing.
      * @return {function} callback for closing popup later on.
      */
-    _showOpeningPublisherMsg () {
+    showOpeningPublisherMsg () {
         return showInfoPopup('edit.popup.title', 'edit.popup.published.msg', { modal: true });
     }
 
     /**
-     * @private @method _showOpeningPublisherErrorMsg
+     * @private @method showOpeningPublisherErrorMsg
      * Notify user that editing url specified view failed.
      * @param {String} errorKey Localization key for the error message (optional)
      */
-    _showOpeningPublisherErrorMsg (errorKey) {
+    showOpeningPublisherErrorMsg (errorKey) {
         const message = 'edit.popup.published.error.' + (errorKey || 'common');
         return showInfoPopup('edit.popup.published.error.title', message, { fadeout: true });
     }
 
     /**
-     * @method _registerForGuidedTour
+     * @method registerForGuidedTour
      * Registers bundle for guided tour help functionality. Waits for guided tour load if not found
      */
-    _registerForGuidedTour () {
+    registerForGuidedTour () {
         const me = this;
         function sendRegister () {
             const requestBuilder = Oskari.requestBuilder('Guidedtour.AddToGuidedTourRequest');
