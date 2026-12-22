@@ -68,7 +68,7 @@ Oskari.clazz.define('Oskari.layeranalytics.StatusBundleInstance', function () {
         let id = '' + layerId;
         // combine results for recognized layer ids from same (internal) service
         if (typeof layerId !== 'number') {
-            if (id.startsWith('analysis_')) {
+            if (id.startsWith('myf_')) {
                 id = 'usercontent';
             } else {
                 // STATS_LAYER and other runtime vector layers
