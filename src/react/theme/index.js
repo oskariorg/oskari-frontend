@@ -1,3 +1,3 @@
 export { DEFAULT_COLORS } from './constants';
 export { setGlobalStyle } from './globalStyles';
-export { getTextColor, getHeaderTheme, getNavigationTheme, getAntdTheme } from './ThemeHelper';
+export { getTextColor, getHeaderTheme, getNavigationTheme, getMainNavigationTheme, getAntdTheme } from './ThemeHelper';

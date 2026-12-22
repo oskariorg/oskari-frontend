@@ -2,10 +2,11 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Badge } from 'oskari-ui';
 import { keyframes, styled } from 'styled-components';
+import { ThemeConsumer } from 'oskari-ui/util';
+import { getMainNavigationTheme } from 'oskari-ui/theme';
 
 const ACTIVATION_KEYS = ['Enter', ' '];
 const MENU_ITEM_ID_SUFFIX = '-menuitem';
-const ACTIVE_BADGE_BORDER_COLOR = '#fff';
 
 const BadgeBlink = keyframes`
     0% { opacity: 1; }
@@ -19,32 +20,32 @@ const MenuItemContainer = styled('div')`
     margin: 0;
     padding: 0;
     width: 100%;
-    min-height: 2.214286em;
+    min-height: 2.2em;
     border: 0;
-    border-top: 0.071429em solid #484846;
-    border-bottom: 0.071429em solid ${({ $isActive }) => $isActive ? '#fff' : '#212121'};
-    background: ${({ $isActive }) => $isActive ? '#fff' : 'linear-gradient(#30302e, #2a2a2c)'};
-    color: ${({ $isActive }) => $isActive ? '#333438' : '#fff'};
+    border-top: 0.1em solid ${({ $theme }) => $theme.getItemBorderTopColor()};
+    border-bottom: 0.1em solid ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemBorderBottomColor()};
+    background: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemBackground()};
+    color: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveTextColor() : $theme.getItemTextColor()};
     font: inherit;
     font-size: 0.875rem;
-    line-height: 1.214286em;
+    line-height: 1.2em;
     text-align: left;
     cursor: pointer;
 
     &:hover {
-        border-top-color: ${({ $isActive }) => $isActive ? '#484846' : '#585856'};
-        background: ${({ $isActive }) => $isActive ? '#fff' : 'linear-gradient(#40403e, #3a3a3c)'};
+        border-top-color: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveHoverBorderTopColor() : $theme.getItemHoverBorderTopColor()};
+        background: ${({ $isActive, $theme }) => $isActive ? $theme.getActiveBackground() : $theme.getItemHoverBackground()};
     }
 `;
 
 const Title = styled('span')`
     display: inline-block;
-    margin: 0.6364em 0 0.6364em 1.4545em;
+    margin: 0.6em 0 0.6em 1.5em;
     padding: 0;
-    width: 10.1818em;
+    width: 10em;
     max-width: calc(100% - 4em);
     font-weight: bold;
-    font-size: 0.785714em;
+    font-size: 0.8em;
     text-transform: uppercase;
     hyphens: auto;
     overflow-wrap: anywhere;
@@ -57,13 +58,13 @@ const StyledBadge = styled(Badge)`
     align-items: center;
     justify-content: center;
     box-sizing: content-box;
-    min-width: 1.8182em;
-    height: 1.7273em;
-    margin: 0.5455em 0.5em 0.0909em 0.0909em;
-    padding: 0.0909em;
-    font-size: 0.785714em;
+    min-width: 1.8em;
+    height: 1.7em;
+    margin: 0.5em 0.5em 0.1em 0.1em;
+    padding: 0.1em;
+    font-size: 0.8em;
     font-weight: bold;
-    line-height: 1.7273em;
+    line-height: 1.7em;
     text-align: center;
     animation-name: ${BadgeBlink};
     animation-duration: 1s;
@@ -74,7 +75,7 @@ const StyledBadge = styled(Badge)`
     }
 
     ${MenuItemContainer}[aria-pressed='true'] & .ant-badge-count {
-        outline: 0.0909em solid ${ACTIVE_BADGE_BORDER_COLOR};
+        outline: 0.1em solid ${({ $theme }) => $theme.getActiveBackground()};
     }
 `;
 
@@ -149,7 +150,8 @@ export class MenuItem {
     }
 }
 
-const MenuItemView = ({ id, name, tooltip, onActiveChange, isActive = false, badge, style, subItems }) => {
+const MenuItemView = ThemeConsumer(({ theme, id, name, tooltip, onActiveChange, isActive = false, badge, style, subItems }) => {
+    const mainNavigationTheme = getMainNavigationTheme(theme);
     const handleClick = () => {
         onActiveChange(id, !isActive);
     };
@@ -171,6 +173,7 @@ const MenuItemView = ({ id, name, tooltip, onActiveChange, isActive = false, bad
                 onClick={handleClick}
                 onKeyDown={handleKeyDown}
                 $isActive={isActive}
+                $theme={mainNavigationTheme}
                 aria-pressed={isActive}
             >
                 <Title>{name}</Title>
@@ -178,13 +181,14 @@ const MenuItemView = ({ id, name, tooltip, onActiveChange, isActive = false, bad
                     <StyledBadge
                         key={badge}
                         count={badge}
+                        $theme={mainNavigationTheme}
                     />
                 )}
             </MenuItemContainer>
             {subItems}
         </div>
     );
-};
+});
 
 MenuItemView.propTypes = {
     id: PropTypes.string.isRequired,

@@ -1,4 +1,4 @@
-import { DEFAULT_COLORS, DEFAULT_FONT } from './constants';
+import { DEFAULT_COLORS, DEFAULT_FONT, MAIN_NAVIGATION_DEFAULT_COLORS } from './constants';
 import { EFFECT } from '../../constants';
 
 export const getHeaderTheme = (theme) => {
@@ -86,6 +86,25 @@ export const getNavigationTheme = (theme) => {
         getEffect: () => theme.navigation?.effect,
         getButtonOpacity: () => theme.navigation?.opacity || 1,
         getNavigationBackgroundColor: () => theme.navigation?.color?.bg || theme.navigation?.color?.primary || DEFAULT_COLORS.NAV_BG
+    };
+    return funcs;
+};
+
+export const getMainNavigationTheme = (theme = {}) => {
+    const colors = theme.mainnavigation?.color || {};
+    const primary = colors.primary;
+    const accent = colors.accent;
+    const defaults = MAIN_NAVIGATION_DEFAULT_COLORS;
+    const funcs = {
+        getItemBackground: () => primary || defaults.ITEM_BG,
+        getItemHoverBackground: () => primary ? Oskari.util.getColorEffect(primary, 16) : defaults.ITEM_HOVER_BG,
+        getItemTextColor: () => colors.text || (primary ? getTextColor(primary) : defaults.ITEM_TEXT),
+        getItemBorderTopColor: () => primary ? Oskari.util.getColorEffect(primary, 24) : defaults.ITEM_BORDER_TOP,
+        getItemHoverBorderTopColor: () => primary ? Oskari.util.getColorEffect(primary, 40) : defaults.ITEM_HOVER_BORDER_TOP,
+        getItemBorderBottomColor: () => primary ? Oskari.util.getColorEffect(primary, -15) : defaults.ITEM_BORDER_BOTTOM,
+        getActiveBackground: () => accent || defaults.ACTIVE_BG,
+        getActiveTextColor: () => colors.activeText || (accent ? getTextColor(accent) : defaults.ACTIVE_TEXT),
+        getActiveHoverBorderTopColor: () => accent ? Oskari.util.getColorEffect(accent, 24) : defaults.ACTIVE_HOVER_BORDER_TOP
     };
     return funcs;
 };
