@@ -1,6 +1,6 @@
 /*
  * @class Oskari.mapframework.bundle.mapuserdatalayer.domain.UserDataLayerModelBuilder
- * JSON-parsing for user own layers (myplaces, analysis)
+ * JSON-parsing for user own layers (analysis)
  */
 export class UserDataLayerModelBuilder {
     constructor (sandbox) {

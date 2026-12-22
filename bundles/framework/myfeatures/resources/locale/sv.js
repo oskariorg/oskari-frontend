@@ -74,8 +74,7 @@ Oskari.registerLocalization(
                 "removeButton": "Ta bort",
                 "actions": "Handlingar",
                 "createDate": "Skapad",
-                "contentEditor": "Redigera",
-                "featuredata": "Öppna objektuppgifterna"
+                "contentEditor": "Redigera"
             },
             "confirmDeleteMsg": "Vill du ta bort \"{name}\"?",
             "downloadTooltip": "Ladda ner datamängden till din dator i GeoJSON format.",

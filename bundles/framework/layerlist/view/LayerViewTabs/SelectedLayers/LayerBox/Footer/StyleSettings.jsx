@@ -31,7 +31,7 @@ export const StyleSettings = LocaleConsumer(({ layer, onChange }) => {
 
     /**
      * ownStyle = wfs layers (added in WfsLayerModelBuilder)
-     * editStyle = myplaces (added in MyPlacesLayerModelBuilder) and myfeatures (added in MyFeaturesService)
+     * editStyle = myfeatures (added in MyFeaturesService)
      */
     const ownStyle = layer.getTool('ownStyle');
     const editStyle = layer.getTool('editStyle');

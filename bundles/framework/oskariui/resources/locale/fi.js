@@ -211,7 +211,6 @@ Oskari.registerLocalization({
             'bingmaps': 'Rasteritaso',
             'wfs': 'Vektoritaso',
             'vector': 'Vektoritaso',
-            'myplaces': 'Oma karttataso',
             'analysislayer': 'Oma analyysi',
             'tiles3d': '3D-taso'
         },
