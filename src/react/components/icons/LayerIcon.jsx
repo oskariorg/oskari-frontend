@@ -123,7 +123,7 @@ export const LayerIcon = ({ type, hasTimeseries = false, additionalTooltip, ...r
         if (['wfs'].includes(type)) {
             return <DataLayerIcon {...rest} />;
         }
-        if (['userlayer', 'myplaces', 'analysislayer'].includes(type)) {
+        if (['userlayer', 'analysislayer'].includes(type)) {
             return <UserDataIcon {...rest} />;
         }
         if (['tiles3d'].includes(type)) {

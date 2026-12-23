@@ -55,4 +55,4 @@ Returns viewport mouse position x
 Returns viewport mouse position y
 
 ### isDrawing()
-Returns true while DrawTools drawing is active. Drawing is activated by StartDrawingRequest (e.g. measure tool, add or modify MyPlaces or feature selection tool).
+Returns true while DrawTools drawing is active. Drawing is activated by StartDrawingRequest (e.g. measure tool, add or modify MyFeatures or feature selection tool).
