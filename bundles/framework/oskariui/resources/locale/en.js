@@ -211,8 +211,7 @@ Oskari.registerLocalization({
             'bingmaps': 'Raster layer',
             'wfs': 'Vector layer',
             'vector': 'Vector layer',
-            'userlayer': 'Own dataset',
-            'analysislayer': 'Own analysis',
+            'myf': 'Own data',
             'tiles3d': '3D layer'
         },
         "FeatureEditorView": {

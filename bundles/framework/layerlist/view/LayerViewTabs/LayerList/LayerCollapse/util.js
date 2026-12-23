@@ -117,7 +117,7 @@ export const groupLayers = (layers, method, tools, allGroups = [], noGroupTitle,
             }
             // Create group for orphan layers if not already created
             const newGroup = {
-                // My map layers, my places, own analysis and 'orphan' groups don't have id so use negated random number
+                // My map layers, my places and 'orphan' groups don't have id so use negated random number
                 // as unique Id (with positive id group is interpret as editable and group tools are shown in layer list).
                 id: -Math.random(),
                 name: '(' + noGroupTitle + ')',

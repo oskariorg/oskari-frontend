@@ -211,8 +211,7 @@ Oskari.registerLocalization({
             'bingmaps': 'Kartlager i rasterformat',
             'wfs': 'Kartlager i vektorformat',
             'vector': 'Kartlager i vektorformat',
-            'userlayer': 'Egen datamängd',
-            'analysislayer': 'Min analys',
+            'myf': 'Egna data',
             'tiles3d': '3D kartlager'
         },
         "FeatureEditorView": {

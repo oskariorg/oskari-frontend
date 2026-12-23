@@ -90,7 +90,7 @@ export class MyFeaturesService {
         const toolName = Oskari.getMsg('MapModule', 'plugin.WfsVectorLayerPlugin.editLayer');
         const editLayerTool = Oskari.clazz.create('Oskari.mapframework.domain.Tool');
         // oskari-frontend/bundles/framework/layerlist/view/LayerViewTabs/SelectedLayers/LayerBox/Footer/StyleSettings.jsx
-        // has special handling for "editStyle" that we can change to "editLayer" or similar when we userlayers are migrated to myfeatures
+        // has special handling for "editStyle" that we can change to "editLayer" or similar when myplaces is removed
         editLayerTool.setName('editStyle');
         editLayerTool.setTooltip(toolName);
         editLayerTool.setTitle(toolName);
@@ -123,7 +123,7 @@ export class MyFeaturesService {
         mapLayer.addFeatureTool(featureRemoveTool);
 
         // mark that this has been added by this bundle.
-        // There might be other userlayer typed layers in maplayerservice from link parameters that might NOT be this users layers.
+        // There might be other myfeatures typed layers in maplayerservice from link parameters that might NOT be this users layers.
         // This is used to filter out other users shared layers when listing layers on the My Data functionality.
         mapLayer.markAsInternalDownloadSource();
         // Add the layer to the map layer service
