@@ -11,7 +11,6 @@ import './resources/scss/backgroundlayerselection.scss';
 import './resources/scss/vectorlayer.scss';
 import './resources/scss/mapmodule.ol.scss';
 import './resources/scss/attribution.ol.scss';
-import './resources/scss/attribution.cs.scss';
 
 // register create function for bundleid
 Oskari.bundle('mapmodule', () => {
