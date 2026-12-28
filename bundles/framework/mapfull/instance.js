@@ -274,7 +274,7 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mapfull.MapFullBundleInstance',
         },
         /**
          * Internal helper to make setState() more manageable.
-         * Sets map location/camera
+         * Sets map location
          * @private
          * @param {Object} bundle state
          */
@@ -286,19 +286,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.mapfull.MapFullBundleInstance',
                     state.north,
                     state.zoom
                 );
-            }
-            const mapmodule = this.getMapModule();
-            // set 3D camera position
-            if (state.camera && typeof mapmodule.setCamera === 'function') {
-                try {
-                    mapmodule.setCamera(state.camera);
-                } catch (ex) {
-                    LOG.warn('Setting camera failed. Map module does not support 3d.');
-                }
-            }
-            if (state.timePoint) {
-                const { date, time, year } = state.timePoint;
-                sandbox.postRequestByName('SetTimeRequest', [date, time, year]);
             }
         },
         /**

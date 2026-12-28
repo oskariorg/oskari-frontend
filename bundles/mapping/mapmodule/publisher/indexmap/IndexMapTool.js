@@ -15,11 +15,6 @@ class IndexMapTool extends AbstractPublisherTool {
         };
     }
 
-    isDisplayed () {
-        // not shown on 3d maps
-        return !Oskari.getSandbox().getMap().getSupports3D();
-    }
-
     getValues () {
         if (!this.isEnabled()) {
             return null;

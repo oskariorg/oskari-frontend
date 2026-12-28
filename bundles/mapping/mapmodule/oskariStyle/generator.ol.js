@@ -70,8 +70,7 @@ export const geometryTypeToStyleType = type => {
  **/
 export const getOlStyleForLayer = (mapmodule, layer, extendedDef) => {
     const featureStyle = getFeatureStyle(layer, extendedDef);
-    const applyOpacity = mapmodule.getSupports3D();
-    if (!applyOpacity && !shouldUseStyleFunction(layer)) {
+    if (!shouldUseStyleFunction(layer)) {
         const styleType = geometryTypeToStyleType(layer.getGeometryType());
         return mapmodule.getStyle(featureStyle, styleType);
     }
@@ -82,7 +81,7 @@ export const getOlStyleForLayer = (mapmodule, layer, extendedDef) => {
             typed: mapmodule.getGeomTypedStyles(merge(featureStyle, optionalDef))
         };
     });
-    return getStyleFunction({ typed, optional }, layer, applyOpacity);
+    return getStyleFunction({ typed, optional });
 };
 
 export const getStylesForGeometry = (geometry, styleTypes) => {
@@ -136,7 +135,7 @@ const clusterStyleFunc = feature => {
     return style;
 };
 
-export const getStyleFunction = (styles, layer, applyOpacity) => {
+export const getStyleFunction = (styles) => {
     return (feature) => {
         const found = styles.optional.find(op => filterOptionalStyle(op.filter, feature));
         const typed = found ? found.typed : styles.typed;
@@ -146,10 +145,6 @@ export const getStyleFunction = (styles, layer, applyOpacity) => {
         const textStyle = olStyles.length ? olStyles[0].getText() : undefined;
         if (textStyle) {
             _setFeatureLabel(feature, textStyle, label);
-        }
-        if (applyOpacity) {
-            // apply opacity only for main style. other styles may use aplha for workarounds
-            applyOpacityToStyle(olStyles[0], layer.getOpacity());
         }
         return olStyles;
     };
@@ -193,7 +188,6 @@ const applyAlphaToColorable = (colorable, alpha) => {
     }
     if (colorLike.startsWith('rgba')) {
         // null colors use transparent to avoid ol rendering default black color
-        // 3D uses alpha for layer opacity. On opacity change alphas are updated.
         // Don't set alpha (opacity) for transparent color
         if (colorLike === TRANSPARENT) {
             return;
@@ -215,19 +209,6 @@ const applyAlphaToColorable = (colorable, alpha) => {
     }
     const { r, g, b } = rgb;
     colorable.setColor(`rgba(${r},${g},${b},${alpha})`);
-};
-
-export const applyOpacityToStyle = (olStyle, opacity) => {
-    if (!olStyle || isNaN(opacity)) {
-        return;
-    }
-    const alpha = opacity <= 1 ? opacity : opacity / 100.0;
-    applyAlphaToColorable(olStyle.getFill(), alpha);
-    applyAlphaToColorable(olStyle.getStroke(), alpha);
-    if (olStyle.getImage()) {
-        olStyle.getImage().setOpacity(alpha);
-    }
-    return olStyle;
 };
 
 const _setFeatureLabel = (feature, textStyle, label = {}) => {

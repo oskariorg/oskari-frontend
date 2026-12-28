@@ -76,11 +76,6 @@ export class WfsVectorLayerPlugin extends AbstractVectorLayerPlugin {
     _initImpl () {
         super._initImpl();
         const sandbox = this.getSandbox();
-        if (this.getMapModule().getSupports3D() && this.renderMode !== RENDER_MODE_VECTOR) {
-            // 3D mapmodule doesn't support MVT
-            this._log.warn('Changing WFS render mode (3d only supports GeoJSON). Configuration was for: ' + this.renderMode);
-            this.renderMode = RENDER_MODE_VECTOR;
-        }
         this.reqEventHandler = new ReqEventHandler(sandbox);
         this.vectorFeatureService = sandbox.getService('Oskari.mapframework.service.VectorFeatureService');
         this.mapLayerService = sandbox.getService('Oskari.mapframework.service.MapLayerService');
@@ -339,10 +334,6 @@ export class WfsVectorLayerPlugin extends AbstractVectorLayerPlugin {
                 return;
             }
             lyr.setStyle(style);
-            if (this.renderMode === RENDER_MODE_VECTOR && this.getMapModule().getSupports3D()) {
-                // Trigger features changed to synchronize 3D view
-                lyr.getSource().getFeatures().forEach(ftr => ftr.changed());
-            }
         });
     }
 

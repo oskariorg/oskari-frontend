@@ -29,10 +29,9 @@ const defaults = {
 };
 export const DEFAULT_STYLES = { ...defaults };
 
-const isClusteredLayer = (mapmodule, layer) => {
-    // mvt rendering isn't supported in 3D, no need to check layer's render mode
+const isClusteredLayer = (layer) => {
     // TODO: should we check for -1 or undefined type? Seems it defaults to -1 and not 'undefined'
-    return !mapmodule.getSupports3D() && layer.getClusteringDistance() !== -1 && typeof layer.getClusteringDistance() !== 'undefined';
+    return layer.getClusteringDistance() !== -1 && typeof layer.getClusteringDistance() !== 'undefined';
 };
 
 const defaultStyleGenerator = (mapmodule, layer) => {
@@ -54,7 +53,7 @@ const getTypedStyle = (mapmodule, layer) => {
 let defaultStyleFunction;
 let clusteredFunction;
 const getDefaultStyleFunction = (mapmodule, layer) => {
-    const isClustered = isClusteredLayer(mapmodule, layer);
+    const isClustered = isClusteredLayer(layer);
     if (!isClustered && defaultStyleFunction) {
         return defaultStyleFunction;
     }
@@ -77,17 +76,12 @@ export const styleGenerator = (mapmodule, layer) => {
     if (!layer) {
         return getDefaultStyleFunction(mapmodule);
     }
-    // 3D doesn't support cluster and layer opacity is applied to style
-    // Don't use default styles or cluster
-    if (mapmodule.getSupports3D()) {
-        return mapmodule.getStyleForLayer(layer);
-    }
     const style = layer.getCurrentStyle();
     if (!style || !style.hasDefinitions()) {
         return defaultStyleGenerator(mapmodule, layer);
     }
     const styleFunction = mapmodule.getStyleForLayer(layer);
-    if (isClusteredLayer(mapmodule, layer)) {
+    if (isClusteredLayer(layer)) {
         return wrapClusterStyleFunction(styleFunction);
     }
     return styleFunction;
