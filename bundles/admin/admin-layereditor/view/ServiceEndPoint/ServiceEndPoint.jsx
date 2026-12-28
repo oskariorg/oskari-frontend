@@ -3,7 +3,6 @@ import PropTypes from 'prop-types';
 import { Message } from 'oskari-ui';
 import { Controller } from 'oskari-ui/util';
 import { styled } from 'styled-components';
-import { CesiumIon } from './CesiumIon';
 import { StyledFormField } from '../AdminLayerForm/styled';
 import { ApiKey } from './ApiKey';
 import { ServiceUrlInput } from './ServiceUrlInput';
@@ -13,11 +12,8 @@ import { getFullServiceUrl } from './ServiceUrlInputHelper';
 
 const {
     API_KEY,
-    CESIUM_ION,
     URL
 } = Oskari.clazz.get('Oskari.mapframework.domain.LayerComposingModel');
-
-const protocols = ['http://', 'https://'];
 
 const HeaderRow = styled('div')`
     display: flex;
@@ -33,8 +29,7 @@ export const ServiceEndPoint = ({ layer, propertyFields, disabled, credentialsCo
     const fullServiceUrl = getFullServiceUrl(layer);
 
     let serviceUrlInput = null;
-    const ionAssetSelected = propertyFields.includes(CESIUM_ION) && !!layer.options.ionAssetId;
-    if (propertyFields.includes(URL) && !ionAssetSelected) {
+    if (propertyFields.includes(URL)) {
         serviceUrlInput = (
             <ServiceUrlInput
                 layer={layer}
@@ -44,14 +39,9 @@ export const ServiceEndPoint = ({ layer, propertyFields, disabled, credentialsCo
                 propertyFields={propertyFields} />
         );
     }
-    let cesiumIonSettings = null;
-    const urlSelected = propertyFields.includes(URL) && !!layer.url && !protocols.includes(layer.url);
-    if (propertyFields.includes(CESIUM_ION) && !urlSelected) {
-        cesiumIonSettings = <CesiumIon layer={layer} controller={controller} />;
-    }
     return (
         <Fragment>
-            { (serviceUrlInput || cesiumIonSettings) &&
+            { serviceUrlInput &&
                 <Fragment>
                     <HeaderRow>
                         <Message messageKey='fields.url' /> (<Message messageKey={`layertype.${layer.type}`} defaultMsg={layer.type} />) <MandatoryIcon />
@@ -61,7 +51,6 @@ export const ServiceEndPoint = ({ layer, propertyFields, disabled, credentialsCo
                     </HeaderRow>
                     <StyledFormField>
                         {serviceUrlInput}
-                        {cesiumIonSettings}
                     </StyledFormField>
                 </Fragment>
             }

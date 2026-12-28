@@ -126,12 +126,6 @@ Oskari.registerLocalization(
                     "confirmReset": "Vill du gå tillbaka till standardvyn för kartvyn?"
                 }
             },
-            "Tiles3DLayerPlugin": {
-                "layerFilter": {
-                    "text": "3D kartlager",
-                    "tooltip": "Visa endast 3D-datamängder"
-                }
-            },
             "WfsVectorLayerPlugin": {
                 "editLayer": "Editera kartlager",
                 "maybeMoreFeatures": "Kartlagret \"{name}\" kan innehålla fler objekt än de som laddades till kartan. Zooma in för att se alla objekt.",
@@ -148,7 +142,6 @@ Oskari.registerLocalization(
         "layerUnsupported": {
             "common": "Denna kartlager kan inte visas.",
             "srs": "Denna kartlager kan inte visas med den aktuella kartprojektionen.",
-            "dimension": "Vissa kartlager i denna kartvy kan inte visas med {dimension}.",
             "mapLayerUnavailable": 'Kartlagret "{name}" kan inte visas.'
         },
         "guidedTour": {

@@ -22,7 +22,6 @@ Oskari.registerLocalization(
                 "arcgislayer": "ArcGIS cache",
                 "arcgis93layer": "ArcGIS Rest",
                 "vectortilelayer": "Mapbox vector tiles",
-                "tiles3dlayer": "Cesium 3D Tiles",
                 "bingmapslayer": "Bing"
             },
             "fields": {
@@ -216,7 +215,6 @@ Oskari.registerLocalization(
                     "featureStyle": "Style definitions",
                     "optionalStyles": "Property based style definitions",
                     "optionalStylesFilter": "Select features using style based on properties",
-                    "cesium": "3D Tiles/Cesium style definitions",
                     "mapbox": "Mapbox style definitions",
                     "edit": {
                         "editor": "Edit by using editor",
@@ -225,8 +223,7 @@ Oskari.registerLocalization(
                     "add": {
                         "editor": "Add by using editor",
                         "json": "Add JSON",
-                        "mapbox": "Add Mapbox JSON",
-                        "cesium": "Add Cesium JSON"
+                        "mapbox": "Add Mapbox JSON"
                     } ,
                     "validation": {
                         "name": "Please enter a name for the style",
@@ -319,20 +316,8 @@ Oskari.registerLocalization(
                 "invalidScale": "Check the layer scale limits.",
                 "noFeatureProperties": "Layer doesn't have feature properties information."
             },
-            "dynamicScreenSpaceErrorOptions": "Dynamic screen space error options",
-            "dynamicScreenSpaceError": "Dynamic screen space error",
-            "dynamicScreenSpaceErrorDensity": "Dynamic screen space error density",
-            "dynamicScreenSpaceErrorFactor": "Dynamic screen space error factor",
-            "dynamicScreenSpaceErrorHeightFalloff": "Dynamic screen space error height falloff",
-            "maximumScreenSpaceError": "Maximum screen space error",
             "deleteGroupLayers": "Delete the map layers in the group",
             "hover": "Feature highlighting and tooltip (JSON)",
-            "ion": {
-                "title": "Cesium ion",
-                "assetId": "Asset ID",
-                "assetServer": "Asset Server",
-                "accessToken": "Access Token"
-            },
             "rights": {
                 "PUBLISH": "Publish",
                 "VIEW_LAYER": "View",

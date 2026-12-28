@@ -22,7 +22,6 @@ Oskari.registerLocalization(
                 "arcgislayer": "ArcGIS cache",
                 "arcgis93layer": "ArcGIS Rest",
                 "vectortilelayer": "Mapbox vector tiles format",
-                "tiles3dlayer": "Cesium 3D Tiles",
                 "bingmapslayer": "Bing"
             },
             "fields": {
@@ -215,7 +214,6 @@ Oskari.registerLocalization(
                     "featureStyle": "Stildefinitioner",
                     "optionalStyles": "Attribut baserad stildefinitioner",
                     "optionalStylesFilter": "Välj objekt som använder stil baserat på attribut",
-                    "cesium": "Stildefinitioner av 3D Tiles/Cesium",
                     "mapbox": "Stildefinitioner av Mapbox",
                     "edit": {
                         "editor": "Redigera",
@@ -224,8 +222,7 @@ Oskari.registerLocalization(
                     "add": {
                         "editor": "Tillsätt stil",
                         "json": "Tillsätt JSON",
-                        "mapbox": "Tillsätt Mapbox JSON",
-                        "cesium": "Tillsätt Cesium JSON"
+                        "mapbox": "Tillsätt Mapbox JSON"
                     } ,
                     "validation": {
                         "name": "Fyll i namnet på stilen",
@@ -317,20 +314,8 @@ Oskari.registerLocalization(
                 "noMetadataCoverage": "Metadata-täckning finns inte tillgänglig för kartlagret.",
                 "invalidScale": "Kontrollera skalbegränsningarna för kartlagret."
             },
-            "dynamicScreenSpaceErrorOptions": "Dynamic screen space error options",
-            "dynamicScreenSpaceError": "Dynamic screen space error",
-            "dynamicScreenSpaceErrorDensity": "Dynamic screen space error density",
-            "dynamicScreenSpaceErrorFactor": "Dynamic screen space error factor",
-            "dynamicScreenSpaceErrorHeightFalloff": "Dynamic screen space error height falloff",
-            "maximumScreenSpaceError": "Maximum screen space error",
             "deleteGroupLayers": "Radera kartlagren i gruppen",
             "hover": "Framhävning av objekt och tooltip (JSON)",
-            "ion": {
-                "title": "Cesium ion",
-                "assetId": "Asset ID",
-                "assetServer": "Asset Server",
-                "accessToken": "Access Token"
-            },
             "rights": {
                 "PUBLISH": "rätt att publicera",
                 "VIEW_LAYER": "rätt att visa",

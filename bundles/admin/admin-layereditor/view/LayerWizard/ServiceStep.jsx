@@ -7,16 +7,12 @@ import { ServiceEndPoint } from '../ServiceEndPoint/ServiceEndPoint';
 
 const {
     URL,
-    CESIUM_ION,
     API_KEY,
     CAPABILITIES
 } = Oskari.clazz.get('Oskari.mapframework.domain.LayerComposingModel');
 
 const hasServiceEndpoint = ({ url, options }, propertyFields) => {
     if (propertyFields.includes(URL) && url) {
-        return true;
-    }
-    if (propertyFields.includes(CESIUM_ION) && options.ionAssetId) {
         return true;
     }
     if (propertyFields.includes(API_KEY) && options.apiKey) {
