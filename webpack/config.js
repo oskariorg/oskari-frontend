@@ -72,8 +72,7 @@ const BABEL_LOADER_RULE = {
         // https://github.com/zloirock/core-js/issues/514 core-js shouldn't be run through babel
         getExcludedNodeModules(['react-dom', '@ant-design', 'antd', 'core-js'])
         // Exclude all but named dependencies (named deps contain es6+ modules that require transpiling)
-        // FIXME: olcs seems problematic - adding it makes the build take reeeeaaaally long compared to not having it
-        // getWhitelistedModules(['oskari-frontend', 'oskari-frontend-contrib', 'olcs', 'cesium', '@cesium', 'jsts', '@mapbox'])
+        // getWhitelistedModules(['oskari-frontend', 'oskari-frontend-contrib', 'jsts', '@mapbox'])
     ],
     use: {
         loader: 'babel-loader',
@@ -102,15 +101,6 @@ const BABEL_LOADER_RULE = {
 const getModuleRules = (isProd = false) => {
     const styleFileRules = getStyleFileRules(isProd);
     const rules = [
-        /*
-        webpack-import-meta-loader fixes this error for building Cesium:
-        ERROR in ../oskari-frontend/node_modules/@cesium/engine/Source/Core/buildModuleUrl.js 42:43
-        Module parse failed: Unexpected token (42:43)
-        */
-        {
-            test: /\.js$/,
-            loader: require.resolve('@open-wc/webpack-import-meta-loader')
-        },
         BABEL_LOADER_RULE,
         ...styleFileRules,
         {
@@ -119,11 +109,6 @@ const getModuleRules = (isProd = false) => {
             generator: {
                 filename: 'assets/[name].[ext]'
             }
-        },
-        {
-            test: /\.m?js$/,
-            include: /node_modules[\\/]olcs[\\/]/,
-            resolve: { fullySpecified: false } // exception to allow import ../core instead of ../core.js from olcs
         }
     ];
     return rules;
