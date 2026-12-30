@@ -21,8 +21,7 @@ Oskari.clazz.define('Oskari.mapframework.event.common.AfterMapMoveEvent',
      * @param {String} creator
      *            class identifier of an object that sends an event
      */
-    function (centerX, centerY, zoom, scale, camera) {
-        this._camera = camera || null;
+    function (centerX, centerY, zoom, scale) {
         this._centerX = centerX;
         this._centerY = centerY;
         this._zoom = zoom;
@@ -66,28 +65,13 @@ Oskari.clazz.define('Oskari.mapframework.event.common.AfterMapMoveEvent',
             return this._scale;
         },
 
-        /**
-         * @method getCamera
-         * @return {Object} object with heading pitch and roll for 3d maps
-         */
-        getCamera: function () {
-            return this._camera;
-        },
-
         getParams: function () {
-            const rpcPayload = {
+            return {
                 centerX: this.getCenterX(),
                 centerY: this.getCenterY(),
                 zoom: this.getZoom(),
                 scale: this.getScale()
             };
-            const cam = this.getCamera();
-            if (cam) {
-                // only attach camera info if it is available (=~ using 3D mapmodule)
-                rpcPayload.camera = cam;
-            }
-
-            return rpcPayload;
         }
     }, {
         /**

@@ -211,8 +211,7 @@ Oskari.registerLocalization({
             'bingmaps': 'Rasteritaso',
             'wfs': 'Vektoritaso',
             'vector': 'Vektoritaso',
-            'myf': 'Oma aineisto',
-            'tiles3d': '3D-taso'
+            'myf': 'Oma aineisto'
         },
         "FeatureEditorView": {
             "title": "Sisältöeditori",

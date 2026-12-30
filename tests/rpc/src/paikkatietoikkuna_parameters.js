@@ -372,7 +372,6 @@ var supportedRequests = [
   "MapMoveRequest",
   "MapTourRequest",
   "ShowProgressSpinnerRequest",
-  "SetTimeRequest",
   "GetRouteRequest",
   "GetFeedbackServiceRequest",
   "GetFeedbackRequest",

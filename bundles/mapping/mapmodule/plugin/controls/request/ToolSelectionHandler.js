@@ -60,7 +60,6 @@ Oskari.clazz.define('Oskari.mapframework.mapmodule.ToolSelectionHandler',
                 }
                 break;
             case 'map_control_zoom_tool':
-                mapModule.set3dEnabled(false);
                 me.publisherToolbarPlugin.mouseDragZoomInteraction();
                 break;
             case 'map_control_measure_tool':

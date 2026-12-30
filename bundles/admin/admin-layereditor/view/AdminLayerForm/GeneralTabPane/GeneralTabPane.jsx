@@ -14,7 +14,6 @@ import { LayerTypeNotSupported } from '../LayerTypeNotSupported';
 
 const {
     API_KEY,
-    CESIUM_ION,
     GROUPS,
     LOCALIZED_NAMES,
     ORGANIZATION_NAME,
@@ -58,7 +57,7 @@ const wrapMandatory = (validators = {}, layer, name, field) => {
 };
 
 const getEndpointField = (layer, propertyFields, controller) => {
-    if (!propertyFields.some(propKey => [URL, CESIUM_ION, API_KEY].includes(propKey))) {
+    if (!propertyFields.some(propKey => [URL, API_KEY].includes(propKey))) {
         return null;
     }
     return (<ServiceEndPoint layer={layer} controller={controller} propertyFields={propertyFields} />);

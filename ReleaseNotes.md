@@ -1,5 +1,21 @@
 # Release Notes
 
+## 4.0.0
+
+### 3D map removed
+
+The 3D map view and the dependency to Cesium (`cesium` and `olcs`) have been removed. The 2D map works as before.
+
+Applications that have used the 3D functionalities need to:
+
+- Remove 3D applications (the ones importing `map3d_olcs.js`) from the build
+- Remove imports for the bundles `tiles3d`, `camera-controls-3d`, `time-control-3d` and `dimension-change`
+- Remove `Tiles3DLayerPlugin` from the `mapfull` bundle configuration and the removed bundles from appsetups in the database
+
+Layers with type `tiles3dlayer` are no longer shown and embedded maps that use a 3D application can't be opened.
+
+The RPC API no longer includes `SetTimeRequest`, `TimeChangedEvent` or the camera details in `AfterMapMoveEvent` and `MapTourRequest`. See [api/CHANGELOG.md](api/CHANGELOG.md) for details.
+
 ## 3.4.0
 
 For a full list of changes see:

@@ -17,8 +17,7 @@ export const SERVICE_CLICK = 'click';
 
 export const VECTOR_STYLE = {
     OSKARI: 'oskari',
-    MAPBOX: 'mapbox',
-    CESIUM: 'cesium'
+    MAPBOX: 'mapbox'
 };
 
 // WFS render modes

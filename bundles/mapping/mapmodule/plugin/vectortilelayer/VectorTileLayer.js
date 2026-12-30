@@ -20,9 +20,6 @@ export class VectorTileLayer extends AbstractVectorLayer {
     }
 
     isSupportedSrs (srsName) {
-        if (Oskari.getSandbox().getMap().getSupports3D()) {
-            return false;
-        }
         if (!this._srsList || !this._srsList.length) {
             // if list is not provided, treat as supported
             return true;

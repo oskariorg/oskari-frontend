@@ -79,9 +79,6 @@ import './request/MapLayerUpdateRequestHandler';
 import './request/MapTourRequest';
 import './request/MapTourRequestHandler';
 
-import './request/SetTimeRequest';
-import './request/SetTimeRequestHandler';
-
 import './request/ShowProgressSpinnerRequest';
 import './request/ShowProgressSpinnerRequestHandler';
 
@@ -225,7 +222,6 @@ Oskari.clazz.define(
         me._wellknownStyles = {};
 
         me._isInMobileMode = null;
-        me._supports3D = false;
 
         // possible custom css cursor set via rpc
         this._cursorStyle = '';
@@ -298,7 +294,6 @@ Oskari.clazz.define(
                     // set srsName to Oskari.mapframework.domain.Map
                     if (me._sandbox) {
                         me._sandbox.getMap().setSrsName(me._projectionCode);
-                        me._sandbox.getMap().setSupports3D(me.getSupports3D());
                     }
                 }
             }
@@ -387,8 +382,7 @@ Oskari.clazz.define(
                 stopUserLocationRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.StopUserLocationTrackingRequestHandler', sandbox, this),
                 registerStyleRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.RegisterStyleRequestHandler', sandbox, this),
                 mapLayerHandler: Oskari.clazz.create('map.layer.handler', sandbox.getMap(), this._mapLayerService, this._loc),
-                mapTourRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.MapTourRequestHandler', sandbox, this),
-                setTimeRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.SetTimeRequestHandler', this)
+                mapTourRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.MapTourRequestHandler', sandbox, this)
             };
 
             sandbox.requestHandler('MapModulePlugin.MapLayerUpdateRequest', this.requestHandlers.mapLayerUpdateHandler);
@@ -405,7 +399,6 @@ Oskari.clazz.define(
             sandbox.requestHandler('ChangeMapLayerOpacityRequest', this.requestHandlers.mapLayerHandler);
             sandbox.requestHandler('ChangeMapLayerStyleRequest', this.requestHandlers.mapLayerHandler);
             sandbox.requestHandler('MapTourRequest', this.requestHandlers.mapTourRequestHandler);
-            sandbox.requestHandler('SetTimeRequest', this.requestHandlers.setTimeRequestHandler);
 
             this.started = this._startImpl();
             this.setMobileMode(Oskari.util.isMobile());
@@ -446,7 +439,6 @@ Oskari.clazz.define(
             sandbox.requestHandler('ChangeMapLayerOpacityRequest', null);
             sandbox.requestHandler('ChangeMapLayerStyleRequest', null);
             sandbox.requestHandler('MapTourRequest', null);
-            sandbox.requestHandler('SetTimeRequest', null);
             this.stopPlugins();
             this.started = this._stopImpl();
         },
@@ -536,14 +528,6 @@ Oskari.clazz.define(
          */
         panMapByPixels: Oskari.AbstractFunc('panMapByPixels'),
         orderLayersByZIndex: Oskari.AbstractFunc('orderLayersByZIndex'),
-        getSupports3D: function () {
-            return this._supports3D;
-        },
-        set3dEnabled: function (enabled) {
-            if (this.getSupports3D()) {
-                this._set3DModeEnabled(enabled);
-            }
-        },
         /* --------- /Impl specific --------------------------------------> */
 
         /* Impl specific - PRIVATE
@@ -572,7 +556,7 @@ Oskari.clazz.define(
         _setZoomLevelImpl: Oskari.AbstractFunc('_setZoomLevelImpl'),
         /* --------- /Impl specific - PRIVATE ----------------------------> */
 
-        /* Impl specific - found in ol2, ol3 and olCesium modules BUT parameters and/or return value differ!!
+        /* Impl specific - found in ol2 and ol3 modules BUT parameters and/or return value differ!!
 ------------------------------------------------------------------> */
         addLayer: Oskari.AbstractFunc('addLayer'),
         addOverlayLayer: Oskari.AbstractFunc('addOverlayLayer'),
@@ -583,8 +567,6 @@ Oskari.clazz.define(
         _addMapControlImpl: Oskari.AbstractFunc('_addMapControlImpl(ctl)'),
         _removeMapControlImpl: Oskari.AbstractFunc('_removeMapControlImpl(ctl)'),
         getStyle: Oskari.AbstractFunc('getStyle'),
-        getCamera: Oskari.AbstractFunc('getCamera'),
-        setCamera: Oskari.AbstractFunc('setCamera'),
         /* --------- /Impl specific - PARAM DIFFERENCES  ----------------> */
 
         /* ---------------- SHARED FUNCTIONS --------------- */

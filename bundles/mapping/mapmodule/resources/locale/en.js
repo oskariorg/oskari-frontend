@@ -131,12 +131,6 @@ Oskari.registerLocalization(
                     "confirmReset": "Do you wish to return to the original view?"
                 }
             },
-            "Tiles3DLayerPlugin": {
-                "layerFilter": {
-                    "text": "3D layers",
-                    "tooltip": "Show only 3D-datasets"
-                }
-            },
             "WfsVectorLayerPlugin": {
                 "editLayer": "Edit map layer",
                 "maybeMoreFeatures": "Layer \"{name}\" may contain more features than were loaded on the map. Zoom in to see all features.",
@@ -153,7 +147,6 @@ Oskari.registerLocalization(
         "layerUnsupported": {
             "common": "Map Layer cannot be shown.",
             "srs": "Map layer cannot be shown with the current map projection.",
-            "dimension": "Map layer cannot be shown with {dimension} map view.",
             "unavailable": 'Map layer "{name}" cannot be shown.'
         },
         "guidedTour": {

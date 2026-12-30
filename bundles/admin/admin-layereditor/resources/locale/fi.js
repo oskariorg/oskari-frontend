@@ -21,7 +21,6 @@ Oskari.registerLocalization(
                 "arcgislayer": "ArcGIS cache",
                 "arcgis93layer": "ArcGIS Rest",
                 "vectortilelayer": "Mapbox vektoritiili",
-                "tiles3dlayer": "Cesium 3D Tiles",
                 "bingmapslayer": "Bing"
             },
             "fields": {
@@ -216,7 +215,6 @@ Oskari.registerLocalization(
                     "optionalStyles": "Tyylittely ominaisuuksien mukaan",
                     "optionalStylesFilter": "Valitse tyyliä käyttävät kohteet ominaisuuksien mukaan",
                     "featureStyle": "Tyylimääritykset",
-                    "cesium": "3D Tiles/Cesium tyylimääritykset",
                     "mapbox": "Mapbox tyylimääritykset",
                     "edit": {
                         "editor": "Muokkaa editorilla",
@@ -225,8 +223,7 @@ Oskari.registerLocalization(
                     "add": {
                         "editor": "Lisää editorilla",
                         "json": "Lisää JSON",
-                        "mapbox": "Lisää Mapbox JSON",
-                        "cesium": "Lisää Cesium JSON"
+                        "mapbox": "Lisää Mapbox JSON"
                     },
                     "validation": {
                         "name": "Täytä nimi tyylille",
@@ -319,20 +316,8 @@ Oskari.registerLocalization(
                 "invalidScale": "Tarkista tason mittakaavarajat.",
                 "noFeatureProperties": "Kohteiden ominaisuustietoja ei ole saatavilla tasolle."
             },
-            "dynamicScreenSpaceErrorOptions": "Dynamic screen space error options",
-            "dynamicScreenSpaceError": "Dynamic screen space error",
-            "dynamicScreenSpaceErrorDensity": "Dynamic screen space error density",
-            "dynamicScreenSpaceErrorFactor": "Dynamic screen space error factor",
-            "dynamicScreenSpaceErrorHeightFalloff": "Dynamic screen space error height falloff",
-            "maximumScreenSpaceError": "Maximum screen space error",
             "deleteGroupLayers": "Poista ryhmään kuuluvat karttatasot",
             "hover": "Kohteen korostus ja tooltip (JSON)",
-            "ion": {
-                "title": "Cesium ion",
-                "assetId": "Asset ID",
-                "assetServer": "Asset Server",
-                "accessToken": "Access Token"
-            },
             "rights": {
                 "PUBLISH": "Julkaisuoikeus",
                 "VIEW_LAYER": "Katseluoikeus",

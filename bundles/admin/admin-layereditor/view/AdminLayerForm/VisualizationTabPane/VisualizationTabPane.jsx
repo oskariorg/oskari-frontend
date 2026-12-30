@@ -2,7 +2,6 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { Controller, ErrorBoundary } from 'oskari-ui/util';
 import { Opacity } from './Opacity';
-import { DynamicScreensPaceErrorOptions } from './DynamicScreensSpaceErrorOptions';
 import { Scale } from './Scale';
 import { Coverage } from './Coverage';
 import { ClusteringDistance } from './ClusteringDistance';
@@ -26,7 +25,6 @@ const {
     SCALE,
     COVERAGE,
     TIMES,
-    CESIUM_ION,
     DECLUTTER
 } = Oskari.clazz.get('Oskari.mapframework.domain.LayerComposingModel');
 
@@ -66,9 +64,6 @@ export const VisualizationTabPane = ({ layer, scales, propertyFields, controller
             }
             { propertyFields.includes(HOVER) &&
                 <HoverModal layer={layer} controller={controller} />
-            }
-            { propertyFields.includes(CESIUM_ION) &&
-                <DynamicScreensPaceErrorOptions layer={layer} controller={controller} />
             }
         </StyledColumn.Left>
         <StyledColumn.Right>
