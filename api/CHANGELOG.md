@@ -9,6 +9,36 @@ Some extra tags:
 - [rpc] tag indicates that the change affects RPC API
 - [breaking] tag indicates that the change is not backwards compatible
 
+## 4.0.0
+
+### [rem] [rpc] [breaking] Removed `SetTimeRequest` request
+
+The request was used to set the time for the 3D map. The 3D map has been removed and the request had no effect on the 2D map.
+
+### [rem] [rpc] [breaking] Removed `TimeChangedEvent` event
+
+The event was only sent by the 3D map.
+
+### [rem] [rpc] [breaking] Removed camera details from `AfterMapMoveEvent`
+
+The `camera` parameter and `getCamera()` were only available when using the 3D mapmodule.
+
+### [rem] [rpc] [breaking] Removed camera options from `MapTourRequest`
+
+The `camera` option and `getCamera()` were only used by the 3D mapmodule. The request works as before on the 2D map.
+
+### [rem] [breaking] Removed 3D mapmodule and the bundles that depend on it
+
+Removed the Cesium-based implementation of `mapping/mapmodule` and these bundles:
+- `mapping/tiles3d` (including `Tiles3DLayerPlugin` and support for the layer type `tiles3dlayer`)
+- `mapping/camera-controls-3d`
+- `mapping/time-control-3d`
+- `mapping/dimension-change`
+
+### [rem] [breaking] Removed `camera` and `timePoint` from `mapfull` bundle state
+
+The values were only used by the 3D mapmodule and are now ignored.
+
 ## 3.1.0
 
 ### [add] Added touch flag for `MapClickedEvent`

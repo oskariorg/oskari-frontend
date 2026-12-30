@@ -79,9 +79,6 @@ import './request/MapLayerUpdateRequestHandler';
 import './request/MapTourRequest';
 import './request/MapTourRequestHandler';
 
-import './request/SetTimeRequest';
-import './request/SetTimeRequestHandler';
-
 import './request/ShowProgressSpinnerRequest';
 import './request/ShowProgressSpinnerRequestHandler';
 
@@ -385,8 +382,7 @@ Oskari.clazz.define(
                 stopUserLocationRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.StopUserLocationTrackingRequestHandler', sandbox, this),
                 registerStyleRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.RegisterStyleRequestHandler', sandbox, this),
                 mapLayerHandler: Oskari.clazz.create('map.layer.handler', sandbox.getMap(), this._mapLayerService, this._loc),
-                mapTourRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.MapTourRequestHandler', sandbox, this),
-                setTimeRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.SetTimeRequestHandler', this)
+                mapTourRequestHandler: Oskari.clazz.create('Oskari.mapframework.bundle.mapmodule.request.MapTourRequestHandler', sandbox, this)
             };
 
             sandbox.requestHandler('MapModulePlugin.MapLayerUpdateRequest', this.requestHandlers.mapLayerUpdateHandler);
@@ -403,7 +399,6 @@ Oskari.clazz.define(
             sandbox.requestHandler('ChangeMapLayerOpacityRequest', this.requestHandlers.mapLayerHandler);
             sandbox.requestHandler('ChangeMapLayerStyleRequest', this.requestHandlers.mapLayerHandler);
             sandbox.requestHandler('MapTourRequest', this.requestHandlers.mapTourRequestHandler);
-            sandbox.requestHandler('SetTimeRequest', this.requestHandlers.setTimeRequestHandler);
 
             this.started = this._startImpl();
             this.setMobileMode(Oskari.util.isMobile());
@@ -444,7 +439,6 @@ Oskari.clazz.define(
             sandbox.requestHandler('ChangeMapLayerOpacityRequest', null);
             sandbox.requestHandler('ChangeMapLayerStyleRequest', null);
             sandbox.requestHandler('MapTourRequest', null);
-            sandbox.requestHandler('SetTimeRequest', null);
             this.stopPlugins();
             this.started = this._stopImpl();
         },

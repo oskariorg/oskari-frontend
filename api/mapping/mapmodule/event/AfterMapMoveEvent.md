@@ -26,9 +26,6 @@ Event is used to notify that map has been moved or zoomed.
 <tr>
   <td> \* scale </td><td> Number </td><td> map scale </td><td> </td>
 </tr>
-<tr>
-  <td> \* camera </td><td> Object </td><td> camera orientation for 3d maps </td><td> </td>
-</tr>
 </table>
 
 ## RPC
@@ -62,9 +59,6 @@ Returns map zoom level
 
 ### getScale()
 Returns map scale
-
-### getCamera()
-Returns object for camera orientation containing heading, pitch and roll. (Only in 3d map)
 
 ### getParams()
 Returns all the parameters of the event as an object:

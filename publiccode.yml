@@ -64,10 +64,9 @@ description:
       extend the support for increasing needs of the new applications.
     features:
       - Modular bundle architecture
-      - OpenLayers and Cesium map engines
+      - OpenLayers map engine
       - WMS, WFS, WMTS layer support
       - Vector features and GeoJSON
-      - 3D map support via Cesium
       - Time-series and animation
       - Print and export tools
       - Role-based access control integration
