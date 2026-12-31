@@ -278,7 +278,8 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                     conf: {
                         plugins: [
                             { id: 'Oskari.mapframework.mapmodule.ControlsPlugin' },
-                            { id: 'Oskari.mapframework.mapmodule.GetInfoPlugin' }
+                            { id: 'Oskari.mapframework.mapmodule.GetInfoPlugin' },
+                            { id: 'Oskari.mapframework.bundle.mapmodule.plugin.ScaleBarPlugin' }
                         ]
                     }
                 },
@@ -286,11 +287,6 @@ Oskari.clazz.define('Oskari.mapframework.bundle.publisher2.PublisherBundleInstan
                     conf: {}
                 }
             };
-            if (!this.getSandbox().getMap().getSupports3D()) {
-                config.mapfull.conf.plugins.push(
-                    { id: 'Oskari.mapframework.bundle.mapmodule.plugin.ScaleBarPlugin' }
-                );
-            }
             // setup current mapstate so layers are not removed
             const state = this.getSandbox().getCurrentState();
             // merge state to initial config

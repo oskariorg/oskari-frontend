@@ -19,7 +19,6 @@ module.exports = defineConfig([
                 _: false,
                 ajaxUrl: false,
                 Backbone: false,
-                Cesium: false,
                 Channel: false,
                 ClipperLib: false,
                 d3: false,
@@ -32,7 +31,6 @@ module.exports = defineConfig([
                 Proj4js: false,
                 turf: false,
                 __webpack_public_path__: false,
-                CESIUM_BASE_URL: false,
                 describe: false,
                 it: false,
                 afterAll: false,
@@ -193,14 +191,6 @@ module.exports = defineConfig([
 
         }
 
-    },
-    {
-        files: ['**/*.js'],
-        rules: {
-            'import/no-unresolved': ['error', {
-                ignore: ['^olcs\\/css\\/olcs\\.css$']
-            }]
-        }
     },
     {
         files: [

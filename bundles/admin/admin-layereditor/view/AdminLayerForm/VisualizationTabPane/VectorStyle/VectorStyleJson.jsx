@@ -27,13 +27,7 @@ const mapbox =
     sources: [...]
     ...
 }`;
-const cesium =
-`{
-    show: {...},
-    color: {...}
-    ...
-}`;
-const TEMPLATES = { featureStyle, optionalStyles, mapbox, cesium };
+const TEMPLATES = { featureStyle, optionalStyles, mapbox };
 
 export const VectorStyleJson = ({ style, type, onChange }) => {
     const template = TEMPLATES[type];

@@ -22,9 +22,6 @@ const FullWidthSpace = styled(Space)`
 
 const getExternalStyleType = (layer) => {
     const { type } = layer;
-    if (type === 'tiles3dlayer') {
-        return 'cesium';
-    }
     if (type === 'vectortilelayer') {
         return 'mapbox';
     }

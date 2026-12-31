@@ -14,9 +14,6 @@ import olMultiPoint from 'ol/geom/MultiPoint';
 
 import { LAYER_CLUSTER, WFS_ID_KEY } from '../../../../domain/constants';
 
-const MAP_MOVE_THROTTLE_MS = 2000;
-const OPACITY_THROTTLE_MS = 1500;
-
 /**
  * @class VectorLayerHandler
  * LayerHandler implementation for vector layers
@@ -32,18 +29,12 @@ export class VectorLayerHandler extends AbstractLayerHandler {
     createEventHandlers () {
         const handlers = super.createEventHandlers();
         handlers.MapMoveStartEvent = () => this._resetMaybeMoreFeatureWarningsOnZoomChange();
-        if (this.plugin.getMapModule().getSupports3D()) {
-            handlers.AfterChangeMapLayerOpacityEvent = Oskari.util.throttle(event =>
-                this._updateLayerStyle(event.getMapLayer()), OPACITY_THROTTLE_MS);
-            handlers.AfterMapMoveEvent = Oskari.util.throttle(() =>
-                this._loadFeaturesForAllLayers(), MAP_MOVE_THROTTLE_MS);
-        }
         return handlers;
     }
 
     addMapLayerToMap (layer, keepLayerOnTop, isBaseMap) {
         super.addMapLayerToMap(layer, keepLayerOnTop, isBaseMap);
-        const opacity = this.plugin.getMapModule().getSupports3D() ? 1 : layer.getOpacity() / 100;
+        const opacity = layer.getOpacity() / 100;
         const renderMode = 'hybrid';
         const visible = layer.isVisible();
         const source = this._createLayerSource(layer);
@@ -58,7 +49,7 @@ export class VectorLayerHandler extends AbstractLayerHandler {
 
         // Setup clustering
         const hasClusterDist = layer.getClusteringDistance() !== -1 && typeof layer.getClusteringDistance() !== 'undefined';
-        if (this._isClusteringSupported() && hasClusterDist) {
+        if (hasClusterDist) {
             const clusterSource = new olCluster({
                 distance: layer.getClusteringDistance(),
                 source,
@@ -84,9 +75,6 @@ export class VectorLayerHandler extends AbstractLayerHandler {
         }
         this.plugin.vectorFeatureService.registerHoverLayer(layer);
         this.plugin.setOLMapLayers(layer.getId(), olLayers);
-        if (this.plugin.getMapModule().getSupports3D()) {
-            this._loadFeaturesForLayer(layer);
-        }
         return olLayers;
     }
 
@@ -240,39 +228,17 @@ export class VectorLayerHandler extends AbstractLayerHandler {
 
     /**
      * @private
-     * @method _loadFeaturesForAllLayers Load features to all wfs layers.
-     * Uses current map view's extent.
+     * @method _loadFeaturesForLayer Loads features to the layer.
+     *
+     * Uses OpenLayers internal methods.
+     *
+     * @param {Oskari.mapframework.bundle.mapwfs2.domain.WFSLayer} lyr
      */
-    _loadFeaturesForAllLayers () {
+    _loadFeaturesForLayer (lyr) {
         const mapView = this.plugin.getMap().getView();
         const extent = mapView.calculateExtent();
         const resolution = mapView.getResolution();
         const projection = mapView.getProjection();
-        Oskari.getSandbox().findAllSelectedMapLayers()
-            .filter(lyr => this.layerIds.includes(lyr.getId()))
-            .forEach(lyr => this._loadFeaturesForLayer(lyr, extent, resolution, projection));
-    }
-
-    /**
-     * @private
-     * @method _loadFeaturesForLayer Loads features to the layer.
-     *
-     * Uses OpenLayers internal methods.
-     * Load must be called manually in stacked 3D map mode.
-     * (No target container defined for 3D view)
-     *
-     * @param {Oskari.mapframework.bundle.mapwfs2.domain.WFSLayer} lyr
-     * @param {ol.Extent} extent (optional)
-     * @param {Number} resolution (optional)
-     * @param {ol.proj.Projection} projection (optional)
-     */
-    _loadFeaturesForLayer (lyr, extent, resolution, projection) {
-        if (!extent) {
-            const mapView = this.plugin.getMap().getView();
-            extent = mapView.calculateExtent();
-            resolution = mapView.getResolution();
-            projection = mapView.getProjection();
-        }
         const olLayers = this.plugin.getOLMapLayers(lyr.getId());
         if (olLayers.length === 0) {
             return;
@@ -293,9 +259,5 @@ export class VectorLayerHandler extends AbstractLayerHandler {
             return false;
         }
         return resolution <= olLayer.getMaxResolution() && resolution >= olLayer.getMinResolution();
-    }
-
-    _isClusteringSupported () {
-        return !this.plugin.getMapModule().getSupports3D();
     }
 };

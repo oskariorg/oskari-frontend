@@ -5,19 +5,13 @@ const CssMinimizerWebpackPlugin = require('css-minimizer-webpack-plugin');
 
 const OskariConfig = require('./webpack/config.js');
 const parseParams = require('./webpack/parseParams.js');
-const { lstatSync, readdirSync, existsSync } = require('fs');
+const { lstatSync, readdirSync } = require('fs');
 const generateEntries = require('./webpack/generateEntries.js');
-const { DefinePlugin, NormalModuleReplacementPlugin } = require('webpack');
-const CopywebpackPlugin = require('copy-webpack-plugin');
 
 const proxyPort = 8081;
 // helpers
 const isDirectory = source => lstatSync(source).isDirectory();
 const getDirectories = source => readdirSync(source).map(name => path.join(source, name)).filter(isDirectory);
-
-// The path to the CesiumJS source code (normal and dev mode)
-const cesiumSourceOptions = ['../@cesium/engine/Build', 'node_modules/@cesium/engine/Build'];
-const cesiumTarget = 'cesium';
 
 module.exports = (env, argv) => {
     const isProd = argv.mode === 'production';
@@ -29,37 +23,8 @@ module.exports = (env, argv) => {
     // entries are configs for each app, plugins accumulate resource copying etc from all the apps
     const { entries, plugins } = generateEntries(appsetupPaths, isProd, __dirname);
 
-    const devPath = path.resolve(process.cwd(), './node_modules/oskari-frontend/node_modules/olcs/css/olcs.css'); // works with build:dev & start:dev
-    const prodPath = path.resolve(process.cwd(), './node_modules/olcs/css/olcs.css'); // works with build & start
-    const devModeEnabled = lstatSync('./node_modules/oskari-frontend').isSymbolicLink();
-    const olcsPath = devModeEnabled ? devPath : prodPath;
-
-    plugins.push(new NormalModuleReplacementPlugin(/^olcs\/css\/olcs\.css$/, olcsPath));
     plugins.push(new MiniCssExtractPlugin({
         filename: '[name]/oskari.min.css'
-    }));
-
-    // Copy Cesium Assets, Widgets, and Workers to a static directory
-    cesiumSourceOptions
-        .filter(possiblePath => existsSync(path.join(__dirname, possiblePath)))
-        .forEach(possibleSrcPath => {
-            plugins.push(new CopywebpackPlugin({
-                patterns: [
-                    { from: path.join(__dirname, possibleSrcPath, '../Source/Assets'), to: cesiumTarget + '/Assets' },
-                    // This is not available under Build folder:
-                    // - oskari-frontend/node_modules/@cesium/engine/Source/ThirdParty/draco_decoder.wasm
-                    { from: path.join(__dirname, possibleSrcPath, '../Source/ThirdParty'), to: cesiumTarget + '/ThirdParty' },
-                    { from: path.join(__dirname, possibleSrcPath, 'Workers'), to: cesiumTarget + '/Workers' },
-                    // { from: path.join(__dirname, possibleSrcPath, 'Widgets'), to: cesiumTarget + '/Widgets' },
-                    // copy Cesium's minified third-party scripts
-                    { from: path.join(__dirname, possibleSrcPath, 'ThirdParty'), to: cesiumTarget + '/ThirdParty' }
-                ]
-            }));
-        });
-
-    // Define relative base path in Cesium for loading assets
-    plugins.push(new DefinePlugin({
-        CESIUM_BASE_URL: JSON.stringify(`${publicPathPrefix}Oskari/dist/${version}/${cesiumTarget}`)
     }));
 
     // Common config for both prod & dev
@@ -68,10 +33,6 @@ module.exports = (env, argv) => {
             progress: 'auto'
         },
         node: {
-        },
-        amd: {
-            // Enable webpack-friendly use of require in Cesium
-            toUrlUndefined: true
         },
         cache: {
             type: 'filesystem'
@@ -83,10 +44,7 @@ module.exports = (env, argv) => {
             path: path.resolve(`dist/${version}/`),
             publicPath: `${publicPathPrefix}Oskari/dist/${version}/`,
             filename: '[name]/oskari.min.js',
-            assetModuleFilename: 'assets/[hash][ext][query]',
-
-            // Needed to compile multiline strings in Cesium
-            sourcePrefix: ''
+            assetModuleFilename: 'assets/[hash][ext][query]'
         },
         module: {
             rules: OskariConfig.getModuleRules(isProd)

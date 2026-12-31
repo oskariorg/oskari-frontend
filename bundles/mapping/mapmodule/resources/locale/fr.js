@@ -131,7 +131,6 @@ Oskari.registerLocalization(
         "layerUnsupported": {
             "common": "La couche de carte ne peut pas être affichée.",
             "srs": "La couche cartographique ne peut pas être affichée dans la projection cartographique sélectionnée.",
-            "dimension": "La couche cartographique ne peut pas être affichée dans la projection cartographique sélectionnée.",
             "unavailable": "La couche de carte ne peut pas être affichée."
         },
         "guidedTour": {

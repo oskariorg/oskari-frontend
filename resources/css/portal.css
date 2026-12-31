@@ -101,7 +101,6 @@ Print profile to make the map printable since it uses vw/vh sizes:
 - adds a border for debugging mostly
 
 If the screen is not "big enough" the page will have an empty section where map could be.
-On 3D, cesium seems to render for printing in a way that messes up aspect ratio, but couldn't find a nice fix for that.
 */
 @media print {
   /* Hide the main oskari nav, announcement banner and Guided Tour */

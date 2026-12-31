@@ -12,5 +12,4 @@ export const automagicPlugins = [
     'Oskari.mapframework.mapmodule.BingMapsLayerPlugin',
     'Oskari.mapframework.bundle.mapmodule.plugin.PinchZoomResetPlugin',
     'Oskari.mapframework.mapmodule.VectorLayerPlugin'
-    /*, 'Oskari.mapframework.mapmodule.Tiles3DLayerPlugin' ? */
 ];

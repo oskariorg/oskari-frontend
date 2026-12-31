@@ -131,12 +131,6 @@ Oskari.registerLocalization(
                     "confirmReset": "Haluatko palata alkutilaan?"
                 }
             },
-            "Tiles3DLayerPlugin": {
-                "layerFilter": {
-                    "text": "3D-tasot",
-                    "tooltip": "Näytä vain 3D-aineistot"
-                }
-            },
             "WfsVectorLayerPlugin": {
                 "editLayer": "Muokkaa tasoa",
                 "maybeMoreFeatures": "Tasolla \"{name}\" saattaa olla enemmän kohteita kuin kartalle ladattiin. Lähennä karttaa nähdäksesi kaikki kohteet.",
@@ -153,7 +147,6 @@ Oskari.registerLocalization(
         "layerUnsupported": {
             "common": "Karttatasoa ei voida näyttää.",
             "srs": "Karttatasoa ei voida näyttää tässä karttaprojektiossa.",
-            "dimension": "Karttatasoa ei voida näyttää {dimension}-karttanäkymässä.",
             "unavailable": 'Karttatasoa "{name}" ei voida näyttää.'
         },
         "guidedTour": {

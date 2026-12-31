@@ -23,11 +23,6 @@ Oskari.clazz.define('Oskari.mapframework.request.common.MapTourRequest',
         this._zoom = options.zoom;
         this._duration = options.duration;
         this._delay = options.delay;
-        this._camera = {
-            heading: options.heading,
-            pitch: options.pitch,
-            roll: options.roll
-        };
     }, {
         __name: 'MapTourRequest',
 
@@ -70,14 +65,6 @@ Oskari.clazz.define('Oskari.mapframework.request.common.MapTourRequest',
          */
         getAnimation: function () {
             return this._animation;
-        },
-
-        /**
-         * @method getCamera
-         * @return {Object} object with heading pitch and roll for 3d maps
-         */
-        getCamera: function () {
-            return this._camera;
         },
 
         /**
